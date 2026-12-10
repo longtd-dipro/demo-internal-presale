@@ -1,0 +1,79 @@
+/* antd の CSS-in-JS を @layer antd に入れ、Tailwind utilities が優先されるよう順序を固定 */
+@layer theme, base, antd, components, utilities;
+@import "tailwindcss";
+
+/* Design tokens — koji/index.html (画面モックアップ) 準拠 */
+@theme {
+  --color-g1: #1F5193;
+  --color-g2: #017B92;
+  --color-pri: #1F5193;
+  --color-pri-50: #EEF3FA;
+  --color-pri-100: #D9E4F3;
+  --color-teal: #13A3B5;
+  --color-accent: #E0523F;
+  --color-ink: #13233D;
+  --color-sub: #55657D;
+  --color-mute: #8A97AA;
+  --color-line: #E3E8EF;
+  --color-line2: #EEF1F5;
+  --color-bg: #F5F7FA;
+  --color-ok: #1E8E5A;
+  --color-ok-bg: #E6F5EE;
+  --color-warn: #B7791F;
+  --color-warn-bg: #FDF4E3;
+  --color-err: #C63B2B;
+  --color-err-bg: #FCEBE8;
+  --color-info-bg: #E8F4F7;
+  --font-sans: var(--font-noto), "Noto Sans JP", "Hiragino Kaku Gothic ProN", Meiryo, sans-serif;
+  /* 文字サイズ: 14px〜38px の範囲 */
+  --text-xs: 14px;
+  --text-xs--line-height: 1.5;
+  --text-sm: 14px;
+  --text-sm--line-height: 1.5;
+  --text-base: 15px;
+}
+
+html, body { height: 100%; }
+body {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+.side-gradient { background: linear-gradient(170deg, var(--color-g1) 0%, #18609A 50%, var(--color-g2) 100%); }
+.login-gradient { background: linear-gradient(150deg, var(--color-g1), #18609A 55%, var(--color-g2)); }
+.brand-gradient { background: linear-gradient(135deg, var(--color-g1), var(--color-g2)); }
+
+/* antd Table: 数値列・クリック行 */
+.ant-table-wrapper .ant-table-thead > tr > th { font-weight: 500; color: var(--color-sub); font-size: 14px; background: #F7F9FC; }
+.ant-table-wrapper tr.row-click { cursor: pointer; }
+.ant-table-wrapper .ant-table-summary td { font-weight: 700; background: #FAFBFD; }
+.tnum { font-variant-numeric: tabular-nums; }
+.diff { font-weight: 700; color: var(--color-accent); background: #FFF1EE; }
+
+/* grid の子要素 (Card) がはみ出さないように */
+.ant-card { min-width: 0; }
+
+/* ===== Primary = モックアップの gradient actions (.btn.pri / .seg button.on / .tab.on) ===== */
+.ant-btn.ant-btn-color-primary.ant-btn-variant-solid:not(:disabled):not(.ant-btn-disabled) {
+  background: linear-gradient(135deg, var(--color-g1), var(--color-g2));
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(23, 85, 140, .25);
+}
+.ant-btn.ant-btn-color-primary.ant-btn-variant-solid:not(:disabled):not(.ant-btn-disabled):hover {
+  background: linear-gradient(135deg, #18467F, #016B80);
+}
+.ant-btn { font-weight: 500; }
+.ant-segmented .ant-segmented-item-selected { background: linear-gradient(135deg, var(--color-g1), var(--color-g2)); color: #fff; }
+.ant-segmented .ant-segmented-thumb { background: linear-gradient(135deg, var(--color-g1), var(--color-g2)); }
+.ant-tabs .ant-tabs-ink-bar { background: linear-gradient(90deg, var(--color-g1), var(--color-g2)); }
+.ant-pagination .ant-pagination-item-active { background: linear-gradient(135deg, var(--color-g1), var(--color-g2)); border-color: transparent; }
+.ant-pagination .ant-pagination-item-active a { color: #fff !important; }
+.ant-tag { font-size: 14px; line-height: 22px; }
+
+/* ベトナム語: 初回翻訳が終わるまで本文を隠しチラつきを防ぐ */
+html[data-lang="vi"]:not(.tr-ready) body { visibility: hidden; }

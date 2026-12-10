@@ -1,0 +1,7 @@
+/* 静的レビュー版の補助スタイル */
+[data-href] { cursor: pointer; }
+.ant-tabs-tab[data-href]:hover .ant-tabs-tab-btn { color: #1F5193; }
+html[data-static] .ant-tabs-tab[data-href] { user-select: none; }
+#x-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(20px); background: #13233D; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 14px; opacity: 0; transition: .25s; z-index: 1000; pointer-events: none; }
+#x-toast.show { opacity: 1; transform: translateX(-50%); }
+html[data-static] .ant-message, html[data-static] .ant-modal-root, html[data-static] .ant-drawer { display: none; }

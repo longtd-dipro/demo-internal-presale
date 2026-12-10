@@ -1,0 +1,81 @@
+/* iPhone 画面 (松プラン) — 画面モックアップ index.html #mobile の CSS を移植。文字は 14px 以上、端末幅 390px */
+.mphones .phones{display:grid;grid-template-columns:repeat(2,max-content);gap:36px 44px;justify-content:center}
+.mphones .ph2{display:flex;flex-direction:column;align-items:center;gap:12px}
+.mphones .ph2 .cap{font-size:14px;color:var(--color-sub);font-weight:500}
+.mphones .ph2 .cap b{color:var(--color-ink);margin-right:6px}
+.mphones .iph{width:390px;height:800px;border-radius:50px;background:#0E1117;padding:10px;box-shadow:0 24px 50px rgba(10,30,60,.25),inset 0 0 0 2px #2A2F38;position:relative}
+.mphones .iscr{width:100%;height:100%;border-radius:41px;background:#fff;overflow:hidden;position:relative;display:flex;flex-direction:column;color:#16202E}
+.mphones .iscr .isl{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:96px;height:28px;border-radius:16px;background:#0E1117;z-index:5}
+.mphones .isb{height:46px;flex-shrink:0;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 6px;font-size:14px;font-weight:700}
+.mphones .isb i{font-style:normal;letter-spacing:1px;font-size:14px}
+.mphones .ibody{flex:1;overflow:hidden;padding:10px 18px 0;display:flex;flex-direction:column;gap:13px}
+.mphones .ibody>*{flex-shrink:0}
+.mphones .gr{display:flex;align-items:center;gap:10px}
+.mphones .gr .t1{font-size:16px;font-weight:700;line-height:1.3}
+.mphones .gr .t2{font-size:14px;color:#7A8597}
+.mphones .cb{width:40px;height:40px;border-radius:50%;border:1.5px solid #E5E9F0;background:#fff;display:grid;place-items:center;font-size:15px;color:#16202E;position:relative;flex-shrink:0}
+.mphones .cb .dt{position:absolute;top:9px;right:10px;width:7px;height:7px;border-radius:50%;background:#E0493B;border:1.5px solid #fff}
+.mphones .ini{width:40px;height:40px;border-radius:50%;color:#fff;display:inline-grid;place-items:center;font-weight:700;font-size:14px;flex-shrink:0;border:2px solid #fff}
+.mphones .ai{border-radius:22px;padding:14px 16px;background:linear-gradient(120deg,#E3EEFA 0%,#E2F3F5 55%,#F2F7FD 100%);position:relative;overflow:hidden}
+.mphones .ai .sp{position:absolute;right:14px;top:10px;font-size:30px;line-height:1;background:linear-gradient(135deg,#1F5193,#017B92);-webkit-background-clip:text;color:transparent}
+.mphones .ai .sp2{position:absolute;right:46px;top:34px;font-size:15px;color:#4A8FC4}
+.mphones .ai b{display:block;font-size:15.5px;margin-bottom:4px}
+.mphones .ai p{margin:0 0 10px;font-size:14px;color:#4D596B;line-height:1.5;padding-right:48px}
+.mphones .ai .go{display:inline-flex;align-items:center;gap:6px;background:#fff;border-radius:20px;padding:6px 6px 6px 14px;font-size:14px;font-weight:700;color:#1F5193;box-shadow:0 2px 6px rgba(20,40,80,.06)}
+.mphones .ai .go i{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#1F5193,#017B92);color:#fff;display:grid;place-items:center;font-style:normal;font-size:14px}
+.mphones .fc{display:flex;gap:8px;white-space:nowrap}
+.mphones .fc span{border:1.5px solid #E5E9F0;border-radius:20px;padding:6px 13px;font-size:14px;color:#5B6576;font-weight:500}
+.mphones .fc span.on{border-color:#1F5193;color:#1F5193;font-weight:700}
+.mphones .mc{background:#EAF2F9;border-radius:22px;padding:14px 16px}
+.mphones .mc.g{background:#F3F4F6;padding:12px 16px}
+.mphones .mc .tp{display:flex;justify-content:space-between;align-items:center}
+.mphones .room{background:#fff;border-radius:20px;padding:4px 11px;font-size:14px;font-weight:700;color:#1F5193}
+.mphones .mc.g .room{color:#5B6576}
+.mphones .mc .tt{font-size:17px;font-weight:700;line-height:1.3;margin:10px 0 8px}
+.mphones .mc.g .tt{font-size:14px;margin:8px 0 0}
+.mphones .tg2{display:inline-block;background:#fff;border-radius:14px;padding:3px 10px;font-size:14px;color:#3B4657;margin:0 4px 4px 0}
+.mphones .mc .ft{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.mphones .avs{display:flex;align-items:center}
+.mphones .avs .ini{width:30px;height:30px;font-size:14px;margin-left:-8px}
+.mphones .avs .ini:first-child{margin-left:0}
+.mphones .avs .more{width:30px;height:30px;border-radius:50%;background:#16202E;color:#fff;font-size:14px;font-weight:700;display:grid;place-items:center;margin-left:-8px;border:2px solid #fff}
+.mphones .gc{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,#1F5193,#017B92);color:#fff;display:grid;place-items:center;font-size:16px;box-shadow:0 6px 14px rgba(23,85,140,.3);flex-shrink:0}
+.mphones .bb{height:82px;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 18px 12px;background:#fff}
+.mphones .bb>span{width:46px;height:46px;border-radius:50%;background:#F1F3F6;display:grid;place-items:center;font-size:16px;color:#5B6576}
+.mphones .bb>span.on{width:auto;padding:5px 16px 5px 5px;border-radius:26px;background:linear-gradient(135deg,#1F5193,#017B92);color:#fff;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.mphones .bb>span.on i{width:36px;height:36px;border-radius:50%;background:#fff;color:#1F5193;display:grid;place-items:center;font-style:normal;font-size:15px}
+.mphones .hd{display:flex;align-items:center;justify-content:space-between}
+.mphones .hd b{font-size:16px}
+.mphones .wk{border:1.5px solid #E5E9F0;border-radius:22px;padding:12px 12px 14px}
+.mphones .wk .wh{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700;margin-bottom:10px;padding:0 4px}
+.mphones .wk .wh small{color:#7A8597;font-weight:500;font-size:14px}
+.mphones .wk .dd{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.mphones .wk .dd div{font-size:14px;color:#7A8597;display:flex;flex-direction:column;align-items:center;gap:5px}
+.mphones .dn{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;color:#16202E;position:relative}
+.mphones .dn.x{background:repeating-linear-gradient(135deg,#F1F3F6 0 4px,#E3E7ED 4px 6px);color:#A3ACBA}
+.mphones .dn.on{background:linear-gradient(135deg,#1F5193,#017B92);color:#fff}
+.mphones .dn.ok:after{content:"";position:absolute;bottom:2px;width:5px;height:5px;border-radius:50%;background:#1E8E5A}
+.mphones .tb3{display:flex;gap:8px}
+.mphones .tb3 span{flex:1;overflow:hidden;border:1.5px solid #E5E9F0;border-radius:16px;padding:8px 2px;text-align:center;font-size:14px;color:#5B6576;font-weight:500;white-space:nowrap}
+.mphones .tb3 span.on{border-color:#1F5193;color:#1F5193;font-weight:700;background:#F2F7FC}
+.mphones .ec{border:1.5px solid #E5E9F0;border-radius:20px;padding:12px 14px}
+.mphones .ec .r1{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mphones .ec .nm{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+.mphones .ec .nm .ini{width:30px;height:30px;font-size:14px}
+.mphones .ec .t{font-size:14.5px;font-weight:700;margin:8px 0 6px;line-height:1.35}
+.mphones .ec .r2{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#7A8597}
+.mphones .sp2{border-radius:14px;padding:4px 10px;font-size:14px;font-weight:700;white-space:nowrap}
+.mphones .sp2.ok{background:#E2F4F2;color:#0E7C74}
+.mphones .sp2.pd{background:#FDE9EF;color:#C2416B}
+.mphones .sp2.wt{background:#FDF1E3;color:#B4621A}
+.mphones .ab{flex:1;height:38px;border-radius:20px;border:1.5px solid #E5E9F0;background:#fff;font-weight:700;font-size:14px;color:#C63B2B;font-family:inherit}
+.mphones .ab.p{border:0;background:linear-gradient(135deg,#1F5193,#017B92);color:#fff}
+.mphones .lin2{height:50px;border-radius:25px;border:1.5px solid #E5E9F0;display:flex;align-items:center;padding:0 18px;gap:10px;font-size:14px}
+.mphones .lin2 span{color:#9AA4B2}
+.mphones .big2{height:50px;border-radius:25px;border:0;font-weight:700;font-size:14.5px;font-family:inherit;background:linear-gradient(135deg,#1F5193,#017B92);color:#fff;box-shadow:0 8px 18px rgba(23,85,140,.28)}
+.mphones .big2.w{background:#fff;color:#1F5193;border:1.5px solid #E5E9F0;box-shadow:none}
+.mphones .ftc{position:absolute;left:14px;right:14px;bottom:92px;background:#16202E;color:#fff;border-radius:20px;padding:12px;display:flex;gap:10px;align-items:center;z-index:4;box-shadow:0 16px 36px rgba(10,30,60,.25)}
+.mphones .ftc .ok2{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#1F5193,#017B92);display:grid;place-items:center;font-weight:700}
+.mphones .bb>span{cursor:pointer}.mphones button{cursor:pointer}.mphones .ph2.sel .iph{box-shadow:0 0 0 4px #13A3B5,0 24px 50px rgba(10,30,60,.25)}
+.mphones .fc{flex-wrap:nowrap;overflow-x:auto}.mphones .fc span{cursor:pointer}
+.mphones .tin{width:100%;border:0;outline:0;text-align:center;font:inherit;font-size:16px;font-weight:700;background:transparent;color:#16202E}
