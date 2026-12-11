@@ -7,7 +7,7 @@ import PoDetailClient from "./client";
 
 /** SC16〜18 発注伝票 詳細 */
 export default async function PoDetail({ params }: { params: Promise<{ id: string }> }) {
-  await requireUser();
+  const user = await requireUser();
   const id = Number((await params).id);
   const po = await db.query.purchaseOrders.findFirst({ where: eq(s.purchaseOrders.id, id) });
   if (!po) notFound();
@@ -20,5 +20,5 @@ export default async function PoDetail({ params }: { params: Promise<{ id: strin
     historyOf("po", id),
     options(),
   ]);
-  return <PoDetailClient po={po} items={items.map((i) => ({ name: i.name, spec: i.spec, qty: Number(i.qty), unit: i.unit, unitPrice: i.unitPrice }))} vendor={vendor!} order={order!} inspections={ins} approvals={apr} history={hist} opts={opts} />;
+  return <PoDetailClient po={po} items={items.map((i) => ({ name: i.name, spec: i.spec, qty: Number(i.qty), unit: i.unit, unitPrice: i.unitPrice }))} vendor={vendor!} order={order!} inspections={ins} approvals={apr} history={hist} opts={opts} canProcess={["admin", "ops", "ga_mgr", "ga", "tech_mgr"].includes(user.role)} />;
 }

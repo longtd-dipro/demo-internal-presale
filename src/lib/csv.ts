@@ -9,4 +9,6 @@ export function downloadCsv(name: string, rows: Record<string, unknown>[]) {
   a.download = `${name}_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
   URL.revokeObjectURL(a.href);
+  // データ出力履歴に記録
+  fetch("/api/export-log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name.slice(0, 100), count: rows.length }) }).catch(() => {});
 }

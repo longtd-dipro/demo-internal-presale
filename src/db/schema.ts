@@ -76,6 +76,10 @@ export const vendors = pgTable("vendors", {
   creditLimit: money("credit_limit"),
   creditRank: varchar("credit_rank", { length: 5 }),
   btob: boolean("btob").notNull().default(false),
+  salesType: varchar("sales_type", { length: 20 }), // 営業種別: 引合営業 / 提案営業
+  nda: varchar("nda", { length: 10 }).notNull().default("要確認"), // NDA確認: 確認済 / 要確認
+  antisocial: varchar("antisocial", { length: 10 }).notNull().default("未確認"), // 反社チェック: 未確認 / 確認済 / 要確認
+  creditReview: text("credit_review"), // 与信・反社確認結果 (TDB資料 等)
   lastTradeAt: date("last_trade_at", { mode: "string" }),
   note: text("note"),
   createdAt: created(),
@@ -172,8 +176,11 @@ export const designRequests = pgTable("design_requests", {
   assigneeId: integer("assignee_id").references(() => employees.id),
   requestDate: date("request_date", { mode: "string" }).notNull(),
   dueDate: date("due_date", { mode: "string" }),
-  status: varchar("status", { length: 20 }).notNull().default("依頼中"), // 依頼中/作成中/完了
+  status: varchar("status", { length: 20 }).notNull().default("依頼中"), // 依頼中/受付/作成中/確認待ち/完了
   content: text("content"),
+  result: text("result"), // 対応結果 (設計 → 営業)
+  nasPath: varchar("nas_path", { length: 300 }), // 成果物 NAS Path
+  acceptedAt: timestamp("accepted_at", { withTimezone: true }), // 設計 受付日時
   createdAt: created(),
 });
 
@@ -200,6 +207,14 @@ export const orders = pgTable("orders", {
   completion: varchar("completion", { length: 10 }).notNull().default("未成"), // 未成/完成
   status: varchar("status", { length: 20 }).notNull().default("下書き"), // 下書き/承認待ち/承認済/差戻し
   recognition: varchar("recognition", { length: 20 }).default("工事完成基準"),
+  regType: varchar("reg_type", { length: 20 }).notNull().default("新規受注"), // 新規受注 / 追加工事 / 既存予算変更
+  parentOrderId: integer("parent_order_id"), // 追加工事の元工事
+  clientPoNo: varchar("client_po_no", { length: 50 }), // 客先注文番号
+  clientPoPath: varchar("client_po_path", { length: 300 }), // 客先注文書 NAS Path
+  poMatch: varchar("po_match", { length: 10 }).notNull().default("未照合"), // 注文書照合: 未照合 / 一致 / 差異あり
+  poMatchNote: varchar("po_match_note", { length: 300 }),
+  ackReturned: boolean("ack_returned").notNull().default(false), // 注文請書 返送済
+  completedDate: date("completed_date", { mode: "string" }), // 竣工日
   site: varchar("site", { length: 300 }), // 現場住所
   note: text("note"),
   createdAt: created(),
@@ -251,6 +266,14 @@ export const purchaseOrders = pgTable("purchase_orders", {
   status: varchar("status", { length: 20 }).notNull().default("下書き"), // 下書き/承認待ち/承認済/差戻し
   sendStatus: varchar("send_status", { length: 20 }).notNull().default("未送信"), // BtoB/WebEDI 送信: 未送信/送信済/エラー/対象外
   specialNote: text("special_note"), // 特記事項
+  sentMethod: varchar("sent_method", { length: 20 }), // 注文書送付方法: BtoB / WebEDI / PDF / 紙
+  sentAt: date("sent_at", { mode: "string" }),
+  ackStatus: varchar("ack_status", { length: 10 }).notNull().default("未受領"), // 注文請書: 未受領 / 受領済
+  ackDate: date("ack_date", { mode: "string" }),
+  ackPath: varchar("ack_path", { length: 300 }), // 注文請書 NAS Path
+  jobNo: varchar("job_no", { length: 30 }), // アズビル JOB 専用注文番号
+  answeredDelivery: date("answered_delivery", { mode: "string" }), // アズビル 回答納期
+  arrangedAt: date("arranged_at", { mode: "string" }), // 手配結果 確定日
   createdBy: integer("created_by").references(() => employees.id),
   createdAt: created(),
 });
@@ -278,6 +301,11 @@ export const inspections = pgTable("inspections", {
   amount: money("amount"), // 今回検収額(税抜)
   status: varchar("status", { length: 20 }).notNull().default("検収済"), // 未検収/検収済/取消済
   source: varchar("source", { length: 20 }).notNull().default("手入力"), // 手入力/BtoB取込
+  vendorInvoiceAmount: bigint("vendor_invoice_amount", { mode: "number" }), // 仕入先請求額 (税抜)
+  matchStatus: varchar("match_status", { length: 10 }).notNull().default("未照合"), // 請求書照合: 未照合 / 照合済 / 差異あり
+  matchNote: varchar("match_note", { length: 300 }),
+  matchedBy: integer("matched_by").references(() => employees.id),
+  matchedAt: timestamp("matched_at", { withTimezone: true }),
   paymentId: integer("payment_id"),
   createdBy: integer("created_by").references(() => employees.id),
   createdAt: created(),
@@ -312,8 +340,29 @@ export const invoices = pgTable("invoices", {
   amount: money("amount"), // 税抜
   tax: money("tax"),
   received: money("received"), // 入金済額
-  status: varchar("status", { length: 20 }).notNull().default("未発行"), // 未発行/発行済/一部入金/入金済
+  status: varchar("status", { length: 20 }).notNull().default("未発行"), // 依頼中/差戻し/未発行/発行済/一部入金/入金済
+  kind: varchar("kind", { length: 20 }).notNull().default("出来高請求"), // 出来高請求 / 完工請求
+  requestedBy: integer("requested_by").references(() => employees.id), // 請求依頼者 (営業)
+  acceptedBy: integer("accepted_by").references(() => employees.id), // 受付 (業務)
+  rejectReason: varchar("reject_reason", { length: 300 }),
+  nasPath: varchar("nas_path", { length: 300 }), // 請求書 NAS Path
+  note: text("note"),
+  closingId: integer("closing_id"), // 売上月締 (sales_closings)
   createdAt: created(),
+});
+
+/** 売上月締 (月単位で発行済請求を確定し会計へ連携) */
+export const salesClosings = pgTable("sales_closings", {
+  id: serial("id").primaryKey(),
+  month: varchar("month", { length: 7 }).notNull().unique(), // YYYY-MM
+  status: varchar("status", { length: 10 }).notNull().default("締め済"), // 締め済 / 連携確認済
+  invoiceCount: integer("invoice_count").notNull().default(0),
+  amount: money("amount"), // 売上 (税抜)
+  closedBy: integer("closed_by").references(() => employees.id),
+  closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
+  linkCheckedBy: integer("link_checked_by").references(() => employees.id),
+  linkCheckedAt: timestamp("link_checked_at", { withTimezone: true }),
+  linkNote: varchar("link_note", { length: 300 }),
 });
 
 /** t_FBankReceived / t_PaymentReceived 入金 (FBANK 取込プール + 消込) */
@@ -324,9 +373,20 @@ export const receipts = pgTable("receipts", {
   amount: money("amount"),
   method: varchar("method", { length: 20 }).notNull().default("振込"), // 振込/でんさい/相殺
   source: varchar("source", { length: 20 }).notNull().default("FBANK"), // FBANK/手入力
-  invoiceId: integer("invoice_id").references(() => invoices.id),
+  invoiceId: integer("invoice_id").references(() => invoices.id), // 単一請求への消込 (旧) — 配賦は receipt_allocations
+  status: varchar("status", { length: 10 }).notNull().default("未消込"), // 未消込 / 配賦済 / 消込済
+  noticePath: varchar("notice_path", { length: 300 }), // 顧客支払通知書 NAS URL
+  note: varchar("note", { length: 200 }),
   matchedAt: timestamp("matched_at", { withTimezone: true }),
   createdAt: created(),
+});
+
+/** 入金の配賦 (1 入金 → 複数請求) */
+export const receiptAllocations = pgTable("receipt_allocations", {
+  id: serial("id").primaryKey(),
+  receiptId: integer("receipt_id").notNull().references(() => receipts.id, { onDelete: "cascade" }),
+  invoiceId: integer("invoice_id").notNull().references(() => invoices.id),
+  amount: money("amount"),
 });
 
 /** t_PaymentData 支払データ (全銀フォーマットで FBANK へ) */
@@ -338,7 +398,9 @@ export const payments = pgTable("payments", {
   amount: money("amount"), // 税込支払額
   fee: money("fee"),
   method: varchar("method", { length: 20 }).notNull().default("振込"),
-  status: varchar("status", { length: 20 }).notNull().default("予定"), // 予定/確定/送信済
+  status: varchar("status", { length: 20 }).notNull().default("予定"), // 予定/確定/送信済/支払済
+  bankResult: varchar("bank_result", { length: 300 }), // 銀行の振込結果 (確認記録)
+  paidAt: date("paid_at", { mode: "string" }),
   createdAt: created(),
 });
 
@@ -356,6 +418,13 @@ export const expenses = pgTable("expenses", {
   amount: money("amount"),
   status: varchar("status", { length: 20 }).notNull().default("下書き"), // 下書き/承認待ち/承認済/差戻し/支払済
   note: text("note"),
+  payee: varchar("payee", { length: 200 }), // スポット支払先
+  advanceId: integer("advance_id"), // 仮払消込: 対象の仮払申請
+  payMethod: varchar("pay_method", { length: 10 }), // 支給方法: 振込 / 現金
+  paidAt: date("paid_at", { mode: "string" }), // 支給日 (支給実績)
+  settledAt: timestamp("settled_at", { withTimezone: true }), // 仮払の差額精算 完了日時
+  settleNote: varchar("settle_note", { length: 300 }), // 返金 / 追加支給の確認記録
+  attachments: jsonb("attachments").$type<{ name: string; type: string; size: number; data?: string }[]>().notNull().default([]),
   createdAt: created(),
 });
 
@@ -394,6 +463,9 @@ export const inventoryMoves = pgTable("inventory_moves", {
   orderId: integer("order_id").references(() => orders.id), // 出庫先現場 → 原価振替
   moveDate: date("move_date", { mode: "string" }).notNull(),
   note: varchar("note", { length: 200 }),
+  confirmed: boolean("confirmed").notNull().default(false), // 入出庫チェックリストの確認済
+  status: varchar("status", { length: 10 }).notNull().default("確定"), // 入庫: 検品待ち / 確定 / 要確認
+  inspectResult: varchar("inspect_result", { length: 10 }), // 検品結果: 良品 / 要確認
   createdBy: integer("created_by").references(() => employees.id),
   createdAt: created(),
 });
@@ -491,3 +563,24 @@ export const integrationLogs = pgTable("integration_logs", {
   message: varchar("message", { length: 500 }),
   createdAt: created(),
 });
+
+/* ───────── 汎用帳票 (注文書・法40条帳簿・品質記録・伝票・依頼書 など) ───────── */
+
+/** 帳票種別ごとの項目は src/lib/doc-kinds.ts で定義し、値は data (JSON) に保持する */
+export const documents = pgTable("documents", {
+  id: serial("id").primaryKey(),
+  kind: varchar("kind", { length: 40 }).notNull(),
+  code: varchar("code", { length: 30 }).notNull().unique(),
+  title: varchar("title", { length: 300 }).notNull(),
+  status: varchar("status", { length: 20 }).notNull().default("下書き"),
+  docDate: date("doc_date", { mode: "string" }),
+  orderId: integer("order_id").references(() => orders.id),
+  vendorId: integer("vendor_id").references(() => vendors.id),
+  amount: money("amount"),
+  data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+  lines: jsonb("lines").$type<Record<string, unknown>[]>().notNull().default([]),
+  locked: boolean("locked").notNull().default(false),
+  createdBy: integer("created_by").references(() => employees.id),
+  createdAt: created(),
+  updatedAt: updated(),
+}, (t) => [index("doc_kind").on(t.kind)]);

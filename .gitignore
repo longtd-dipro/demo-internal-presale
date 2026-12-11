@@ -1,6 +1,7 @@
 node_modules
 .next
 .turbo
+.pgdata
 dist
 out
 *.log
@@ -9,3 +10,4 @@ out
 !.env.example
 .DS_Store
 tsconfig.tsbuildinfo
+Koji v3.zip

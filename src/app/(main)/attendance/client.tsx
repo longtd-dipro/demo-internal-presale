@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Card, InputNumber, Popconfirm, Segmented, Select, Table, Tag } from "antd";
+import { App, Button, Card, Input, InputNumber, Modal, Popconfirm, Segmented, Select, Table, Tag } from "antd";
 import { LeftOutlined, PlusOutlined, RightOutlined, SaveOutlined, SendOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { Kpi, Note, PageHeader, StatusTag } from "@/components/ui";
@@ -14,10 +14,22 @@ const W = ["月", "火", "水", "木", "金", "土", "日"];
 export default function AttendanceClient({ days, rows, opts, empId, canProxy }: { days: string[]; rows: Cell[]; opts: Options; empId: number; canProxy: boolean }) {
   const router = useRouter();
   const { call, loading } = useApi();
+  const { message } = App.useApp();
   const [mode, setMode] = useState<"hours" | "overtime">("hours");
   const [cells, setCells] = useState<Cell[]>(rows);
   const [orders, setOrders] = useState<number[]>(() => [...new Set(rows.map((r) => r.orderId))]);
   const [add, setAdd] = useState<number | undefined>();
+  const [imp, setImp] = useState(false);
+  const [csv, setCsv] = useState(`作業日,受注No.,定時(h),残業(h)\n${days[0]},${opts.openOrders[0]?.label.split(" ")[0] ?? ""},8,0\n${days[1]},${opts.openOrders[0]?.label.split(" ")[0] ?? ""},7.5,1`);
+  /** CSV / Excel (作業日,受注No.,定時,残業) を取り込み → 保存 */
+  const importCsv = async () => {
+    const cells = csv.split(/\r?\n/).map((l) => l.split(/[,\t]/).map((x) => x.trim())).filter((c) => /^\d{4}-\d{2}-\d{2}$/.test(c[0])).map((c) => {
+      const o = opts.orders.find((x) => x.label.startsWith(c[1] + " "));
+      return o ? { orderId: o.value, workDate: c[0], hours: Number(c[2]) || 0, overtime: Number(c[3]) || 0 } : null;
+    });
+    if (cells.some((c) => !c)) { message.error("受注No. が見つからない行があります"); return; }
+    if (await call("PUT", "/api/attendance", { employeeId: empId, cells }, { success: `${cells.length} 件を取り込みました` })) setImp(false);
+  };
   const [src, setSrc] = useState(rows);
   if (src !== rows) { setSrc(rows); setCells(rows); setOrders((os) => [...new Set([...os, ...rows.map((r) => r.orderId)])]); } // 保存後のサーバー値を反映
 
@@ -53,7 +65,10 @@ export default function AttendanceClient({ days, rows, opts, empId, canProxy }: 
           <Button onClick={() => router.push("/attendance")}>今週</Button>
           {canProxy && <Select className="w-[180px]" value={empId} onChange={(v) => router.push(`/attendance?week=${days[0]}&emp=${v}`)} options={opts.employees.filter((e) => e.role.startsWith("tech"))} />}
           <Segmented value={mode} onChange={(v) => setMode(v as "hours" | "overtime")} options={[{ label: "定時", value: "hours" }, { label: "残業", value: "overtime" }]} />
-          <div className="ml-auto flex gap-2">
+          <div className="ml-auto flex flex-wrap gap-2">
+            <Button onClick={() => setImp(true)}>CSV / Excel 取込</Button>
+            <Button onClick={() => router.push("/approvals?tab=mine&type=attendance")}>申請一覧</Button>
+            <Button onClick={() => router.push("/reports/site_attendance")}>現場出面一覧</Button>
             <Button icon={<SaveOutlined />} loading={loading} onClick={save}>保存</Button>
             <Popconfirm title={`下書き ${drafts.length}件を承認申請しますか?`} description="保存してから申請してください" disabled={!drafts.length}
               onConfirm={() => call("POST", "/api/submit", { type: "attendance", ids: drafts.map((d) => d.id) }, { success: "承認申請しました" })}>
@@ -84,6 +99,10 @@ export default function AttendanceClient({ days, rows, opts, empId, canProxy }: 
         </div>
       </Card>
       <Note>X&apos;sion (勤怠) の打刻データと日次で突合します。月締め後の出面は編集できません (魚拓として保持)。</Note>
+      <Modal open={imp} title="出面 CSV / Excel 取込" okText="取込" confirmLoading={loading} onCancel={() => setImp(false)} onOk={importCsv} width={680}>
+        <p className="mb-2 text-sub">X&apos;sion から出力した CSV、または Excel の表 (作業日・受注No.・定時・残業) を貼り付けてください。</p>
+        <Input.TextArea rows={8} className="font-mono" value={csv} onChange={(e) => setCsv(e.target.value)} />
+      </Modal>
     </>
   );
 }

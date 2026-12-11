@@ -27,13 +27,16 @@ export const VENDOR_STATUS = ["仮登録", "審査中", "本登録", "取引停�
 export const vendorFields = (): Field[] => [
   { name: "code", label: "取引先コード", required: true, span: 8 }, { name: "name", label: "取引先名", required: true, span: 16 },
   { name: "kana", label: "フリガナ", span: 12 }, { name: "kind", label: "取引先区分", type: "select", options: ["得意先", "仕入先", "協力会社"], required: true, span: 6 },
-  { name: "status", label: "登録状態", type: "select", options: VENDOR_STATUS, required: true, span: 6, extra: "本登録は総務課長のみ" },
+  { name: "status", label: "登録状態", type: "select", options: VENDOR_STATUS, required: true, span: 6, extra: "本登録は与信審査の承認で" },
   { name: "zip", label: "郵便番号", span: 6 }, { name: "address", label: "住所", span: 18 }, { name: "tel", label: "電話番号", span: 8 }, { name: "contact", label: "担当者", span: 8 },
   { name: "btob", label: "BtoB 対応", type: "switch", span: 8 },
   { name: "closingDay", label: "締切日", type: "select", options: ["末日", "20日", "15日"], span: 6 }, { name: "payDay", label: "支払日", type: "select", options: ["翌月末", "翌月10日", "翌々月末"], span: 6 },
   { name: "payMethod", label: "支払区分", type: "select", options: ["振込", "でんさい", "相殺"], span: 6 }, { name: "creditRank", label: "与信ランク", type: "select", options: ["A", "B", "C", "D"], span: 6 },
   { name: "creditLimit", label: "与信限度額", type: "money", span: 8 },
-  { name: "bankCode", label: "銀行コード", span: 4 }, { name: "bankName", label: "銀行名", span: 6 }, { name: "branchCode", label: "支店コード", span: 6 },
+  { name: "salesType", label: "営業種別", type: "select", options: ["引合営業", "提案営業"], span: 8 }, { name: "nda", label: "NDA確認", type: "select", options: ["確認済", "要確認"], span: 4 },
+  { name: "antisocial", label: "反社チェック", type: "select", options: ["未確認", "確認済", "要確認"], span: 4, extra: "与信申請には確認済が必要" },
+  { name: "creditReview", label: "与信・反社確認結果 (TDB資料・確認記録)", type: "textarea", span: 24 },
+  { name: "bankCode", label: "銀行コード", span: 4, extra: "入力で銀行名を自動入力" }, { name: "bankName", label: "銀行名", span: 6 }, { name: "branchCode", label: "支店コード", span: 6 },
   { name: "branchName", label: "支店名", span: 6 }, { name: "accountType", label: "預金種目", type: "select", options: ["普通", "当座"], span: 6 }, { name: "accountNo", label: "口座番号", span: 6 },
   { name: "accountName", label: "口座名義 (半角カナ)", span: 12 }, { name: "note", label: "備考", type: "textarea", span: 24 },
 ];

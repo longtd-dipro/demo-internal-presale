@@ -26,7 +26,7 @@ async function main() {
   console.log("Truncating…");
   await db.execute(sql`truncate table
     approval_steps, approval_requests, comments, histories, integration_logs, bulletins, meetings,
-    inventory_moves, inventory_items, expense_items, expenses, payments, receipts, invoices, attendances,
+    inventory_moves, inventory_items, expense_items, expenses, payments, receipt_allocations, receipts, sales_closings, invoices, attendances,
     inspections, purchase_order_items, purchase_orders, budget_items, budgets, orders, design_requests,
     estimate_items, estimates, deals, buildings, vendors, master_items, employees, departments restart identity cascade`);
 
@@ -75,6 +75,20 @@ async function main() {
     ["payterm", "P01", "月末締め翌月末振込", { close: "末日", pay: "翌月末" }], ["payterm", "P02", "20日締め翌月10日", { close: "20日", pay: "翌月10日" }], ["payterm", "P03", "月末締め でんさい120日", { close: "末日", pay: "120日後" }],
     ["market", "BLD-OF", "オフィスビル"], ["market", "BLD-HP", "病院"], ["market", "FAC-CH", "化学工場"], ["market", "LOG", "物流倉庫"],
     ["office", "HQ", "本社", { address: "東京都中央区" }], ["office", "YK", "横浜営業所", { address: "神奈川県横浜市" }], ["office", "OM", "大宮営業所", { address: "埼玉県さいたま市" }],
+    ["area", "13", "東京", { pref: "東京都" }], ["area", "14", "神奈川", { pref: "神奈川県" }], ["area", "11", "埼玉", { pref: "埼玉県" }], ["area", "12", "千葉", { pref: "千葉県" }], ["area", "08", "茨城", { pref: "茨城県" }],
+    ["recog", "R01", "工事完成基準", { rule: "請負金額 5,000万円未満" }], ["recog", "R02", "工事進行基準", { rule: "請負金額 5,000万円以上・工期1年超" }],
+    ["detail", "0101", "センサー類", { parent: "材料費" }], ["detail", "0102", "ケーブル", { parent: "材料費" }], ["detail", "0301", "配線工事", { parent: "外注費" }], ["detail", "0302", "配管工事", { parent: "外注費" }], ["detail", "0501", "宿泊費", { parent: "経費" }],
+    ["wagerank", "A", "Aランク", { desc: "主任技術者" }], ["wagerank", "B", "Bランク", { desc: "技術者" }], ["wagerank", "C", "Cランク", { desc: "作業員" }],
+    ["wage", "WA", "A 時間単価", { rank: "A", price: 5200 }], ["wage", "WB", "B 時間単価", { rank: "B", price: 4500 }], ["wage", "WC", "C 時間単価", { rank: "C", price: 3800 }],
+    ["item", "P-10021", "温度センサー TY7043", { unit: "個", price: 9800 }], ["item", "P-10035", "電動二方弁 VY5104", { unit: "個", price: 58400 }], ["item", "P-30002", "制御ケーブル CVVS 1.25sq", { unit: "m", price: 180 }],
+    ["product", "S-001", "savic-net G5 中央監視", { maker: "アズビル", price: 12800000 }], ["product", "S-002", "BEMS パッケージ", { maker: "アズビル", price: 6400000 }],
+    ["equipment", "E-001", "DDCコントローラ", { model: "WY5111", maker: "アズビル" }], ["equipment", "E-002", "リモートユニット", { model: "RU-200", maker: "アズビル" }],
+    ["tmpl", "T-K01", "中央監視 配線工事一式", { kind: "工事発注", lines: JSON.stringify([{ name: "幹線配線工事", qty: 1, unit: "式", unitPrice: 3200000 }, { name: "端末結線・試験", qty: 1, unit: "式", unitPrice: 1450000 }, { name: "配管・ラック工事", qty: 1, unit: "式", unitPrice: 980000 }]) }],
+    ["tmpl", "T-K02", "試運転調整", { kind: "工事発注", lines: JSON.stringify([{ name: "試運転調整", qty: 5, unit: "人工", unitPrice: 48000 }, { name: "報告書作成", qty: 1, unit: "式", unitPrice: 120000 }]) }],
+    ["tmpl", "T-A01", "BEMS 標準機器セット", { kind: "アズビル発注", lines: JSON.stringify([{ name: "DDCコントローラ WY5111", qty: 4, unit: "台", unitPrice: 186000 }, { name: "温度センサー TY7043", qty: 24, unit: "個", unitPrice: 9800 }, { name: "電動二方弁 VY5104", qty: 12, unit: "個", unitPrice: 58400 }]) }],
+    ["azbil_item", "AZ-WY5111", "DDCコントローラ WY5111", { listPrice: 248000, rate: 75 }], ["azbil_item", "AZ-TY7043", "温度センサー TY7043", { listPrice: 13000, rate: 75 }],
+    ["azbil_delivery", "D01", "福岡倉庫", { address: "福岡県福岡市博多区" }], ["azbil_delivery", "D02", "現場直送", { address: "工事現場" }],
+    ["spot_payee", "SP0001", "(株)クリーン産業 (産廃処理)", { bank: "みずほ銀行 新宿支店 普通 1234567" }],
   ];
   await db.insert(s.masterItems).values(M.map(([category, code, name, extra], i) => ({ category, code, name, extra: extra ?? {}, sortOrder: i })));
 
@@ -320,13 +334,31 @@ async function main() {
     await db.insert(s.approvalSteps).values(routeFor(type, amount).map((st, i) => ({ requestId: r.id, seq: i + 1, label: st.label, approverRoles: st.roles.join(","), status: i === 0 ? "承認待ち" : "未着手" })));
   };
   const b2 = await db.query.budgets.findFirst({ where: (b, { eq, and }) => and(eq(b.orderId, ordRows[0].id), eq(b.version, 2)) });
-  await pend("budget", b2!.id, `${ordRows[0].name} 実行予算 第2版`, `実行予算 ${b2!.total.toLocaleString()}円 (前回比 +3,850,000円)`, b2!.total, E["中村"], ordRows[0].id);
+  await pend("budget", b2!.id, `${ordRows[0].name} 実行予算 第2版`, `実行予算 ${b2!.total.toLocaleString("ja-JP")}円 (前回比 +3,850,000円)`, b2!.total, E["中村"], ordRows[0].id);
   const pendingPos = await db.query.purchaseOrders.findMany({ where: (p, { eq }) => eq(p.status, "承認待ち") });
-  for (const po of pendingPos) await pend("po", po.id, `${po.kind} ${po.title}`, `${vend.find((v) => v.id === po.vendorId)!.name} ${po.amount.toLocaleString()}円`, po.amount, E["中村"], po.orderId);
-  for (const ex of exRows.filter((e) => e.status === "承認待ち")) await pend("expense", ex.id, `${ex.kind} ${ex.title}`, `${ex.amount.toLocaleString()}円`, ex.amount, ex.employeeId, ex.orderId);
+  for (const po of pendingPos) await pend("po", po.id, `${po.kind} ${po.title}`, `${vend.find((v) => v.id === po.vendorId)!.name} ${po.amount.toLocaleString("ja-JP")}円`, po.amount, E["中村"], po.orderId);
+  for (const ex of exRows.filter((e) => e.status === "承認待ち")) await pend("expense", ex.id, `${ex.kind} ${ex.title}`, `${ex.amount.toLocaleString("ja-JP")}円`, ex.amount, ex.employeeId, ex.orderId);
   // 差戻し済み履歴 (自分の申請一覧用)
-  const [rj] = await db.insert(s.approvalRequests).values({ code: `AP-${TODAY.format("YYMM")}-${String(apSeq++).padStart(4, "0")}`, targetType: "expense", targetId: exRows[3].id, title: `旅費交通費 ${exRows[3].title}`, summary: `${exRows[3].amount.toLocaleString()}円`, amount: exRows[3].amount, applicantId: exRows[3].employeeId, status: "差戻し", closedAt: new Date() }).returning();
+  const [rj] = await db.insert(s.approvalRequests).values({ code: `AP-${TODAY.format("YYMM")}-${String(apSeq++).padStart(4, "0")}`, targetType: "expense", targetId: exRows[3].id, title: `旅費交通費 ${exRows[3].title}`, summary: `${exRows[3].amount.toLocaleString("ja-JP")}円`, amount: exRows[3].amount, applicantId: exRows[3].employeeId, status: "差戻し", closedAt: new Date() }).returning();
   await db.insert(s.approvalSteps).values({ requestId: rj.id, seq: 1, label: "所属長", approverRoles: "sales_mgr,tech_mgr,ga_mgr", status: "差戻し", actedBy: E["山田"], comment: "領収書の添付不足", actedAt: new Date() });
+
+  /* 汎用帳票のサンプル */
+  const doc = (kind: string, code: string, title: string, v: Partial<typeof s.documents.$inferInsert>) => ({ kind, code, title, createdBy: E["中村"], docDate: d(TODAY.subtract(ri(2, 30), "day").toString()), ...v });
+  await db.insert(s.documents).values([
+    doc("client_order", "CO-2612-0001", `${ordRows[0].name} 注文書`, { orderId: ordRows[0].id, vendorId: ordRows[0].customerId, amount: ordRows[0].contractAmount, status: "照合済", data: { clientNo: "SW-2026-0418", match: "一致", file: "注文書_K-2026-0418.pdf" } }),
+    doc("client_order", "CO-2612-0002", `${ordRows[1].name} 注文書`, { orderId: ordRows[1].id, vendorId: ordRows[1].customerId, amount: ordRows[1].contractAmount - 1_000_000, status: "受領済", data: { clientNo: "TH-88231", match: "差異あり", file: "注文書_K-2026-0402.pdf" } }),
+    doc("law40", "L40-2612-0001", ordRows[0].name, { orderId: ordRows[0].id, vendorId: ordRows[0].customerId, amount: ordRows[0].contractAmount, docDate: ordRows[0].contractDate, status: "確定", locked: true, data: { startDate: ordRows[0].startDate, endDate: ordRows[0].endDate, sub: "東和電設(株)", subAmount: 38_408_000 } }),
+    doc("quality", "QC-2612-0001", "11月 安全パトロール", { orderId: ordRows[1].id, status: "是正中", data: { category: "安全パトロール", inspector: E["高橋"], result: "要是正", findings: "高所作業時の安全帯未使用 1件", measures: "朝礼で再教育、作業手順書を改訂" } }),
+    doc("quality", "QC-2612-0002", "中央監視盤 据付品質検査", { orderId: ordRows[0].id, status: "完了", data: { category: "品質検査", inspector: E["中村"], result: "良好", findings: "指摘なし" } }),
+    doc("rfq", "RQ-2612-0001", "計装配線工事 見積依頼", { orderId: ordRows[2].id, vendorId: P[0].id, status: "回答済", data: { dueDate: d(TODAY.add(7, "day").toString()), scope: "B1F〜3F 計装配線、端末結線、試験調整を含む" }, lines: [{ name: "計装配線工事", spec: "CVVS 1.25sq", qty: 1, unit: "式" }, { name: "試験調整", qty: 3, unit: "人工" }] }),
+    doc("stock_request", "SR-2612-0001", "温度センサー 現場出庫", { orderId: ordRows[2].id, status: "依頼中", lines: [{ itemId: items[0].id, qty: 6 }, { itemId: items[3].id, qty: 120 }] }),
+    doc("equip_request", "ER-2612-0001", "DDCコントローラ 現場送付", { orderId: ordRows[3].id, status: "依頼中", data: { from: "福岡倉庫", to: "埼玉県さいたま市 現場事務所" }, lines: [{ name: "DDCコントローラ", model: "WY5111", qty: 2 }] }),
+    doc("equip_receipt", "IR-2612-0001", "アズビル機器 入庫", { vendorId: azbil.id, orderId: ordRows[2].id, status: "入庫済", data: { location: "福岡倉庫" }, lines: [{ name: "リモートユニット", model: "RU-200", qty: 3 }] }),
+    doc("partner_attendance", "PA-2612-0001", "東和電設 出面", { orderId: ordRows[0].id, vendorId: P[0].id, status: "承認済", lines: [{ worker: "東和 一郎", job: "電工", hours: 8, overtime: 1 }, { worker: "東和 二郎", job: "電工", hours: 8, overtime: 0 }] }),
+    doc("payment_voucher", "PV-2612-0001", "本社 複合機リース料", { vendorId: P[4].id, status: "下書き", amount: 66_000, lines: [{ account: "消耗品費", description: "複合機リース 12月分", amount: 66_000 }] }),
+    doc("transfer_voucher", "TV-2612-0001", "アズビル代金 消費税端数調整", { orderId: ordRows[1].id, status: "下書き", amount: 12, lines: [{ debit: "材料費", credit: "外注費", description: "消費税端数", amount: 12 }] }),
+    doc("sol_meeting", "SM-2612-0001", "BEMS 点検結果 報告会", { orderId: ordRows[2].id, status: "確定", data: { place: "横浜みなとみらい病院 会議室", attendees: "SOL営業・設備課・客先施設部", minutes: "年次点検の結果を報告。冷温水ポンプのインバータ更新を提案。", decisions: "来期予算で更新を検討 (見積提出)" } }),
+  ]);
 
   /* 掲示板 */
   await db.insert(s.bulletins).values([
@@ -344,6 +376,21 @@ async function main() {
     ["FBANK", "受信", "入金明細取込", "正常", 3], ["FBANK", "送信", "総合振込 (全銀)", "正常", 18], ["OneGate", "受信", "SSO 認証", "正常", 214], ["LINE WORKS", "送信", "承認依頼通知", "正常", 8],
   ];
   await db.insert(s.integrationLogs).values(SYS.map(([system, direction, kind, status, count, message]) => ({ system, direction, kind, status, count, message: message ?? null, createdAt: TODAY.subtract(ri(1, 12), "hour").toDate() })));
+
+  /* 業務フロー追加分の整合 (scripts/migrate-flows.ts と同じ) */
+  await db.execute(sql`update receipts set status = '消込済' where invoice_id is not null`);
+  await db.execute(sql`insert into receipt_allocations (receipt_id, invoice_id, amount) select id, invoice_id, amount from receipts where invoice_id is not null`);
+  // 前々月以前の検収は請求書照合済 (直近分は照合デモ用に未照合のまま)
+  await db.execute(sql`update inspections set match_status = '照合済', vendor_invoice_amount = amount, matched_at = now(), matched_by = ${E["小林"]}
+    where inspect_month < ${TODAY.subtract(1, "month").format("YYYY-MM")}`);
+  await db.execute(sql`update purchase_orders set sent_method = case when kind = 'アズビル発注' then 'WebEDI' else 'BtoB' end where send_status = '送信済'`);
+  await db.execute(sql`update orders set completed_date = end_date where completion = '完成'`);
+  await db.execute(sql`update documents set status = '下書き' where kind = 'stock_request' and status = '依頼中'`);
+  // 営業からの請求依頼 (受付待ち) のデモ
+  const reqOrder = ordRows.find((o) => o.progress >= 50 && o.progress < 90) ?? ordRows[0];
+  await db.insert(s.invoices).values({ code: `INV-${TODAY.format("YYMM")}-${String(invSeq++).padStart(4, "0")}`, orderId: reqOrder.id, customerId: reqOrder.customerId, title: `${reqOrder.name} 出来高請求 (請求依頼)`,
+    issueDate: d(TODAY.toString()), dueDate: d(TODAY.add(1, "month").endOf("month").toString()), amount: round(reqOrder.contractAmount * 0.1), tax: Math.floor(round(reqOrder.contractAmount * 0.1) * 0.1),
+    status: "依頼中", kind: "出来高請求", requestedBy: E["佐藤"], note: "客先担当者より今月分の出来高請求の依頼あり" });
 
   console.log("Seed completed.");
   await pool.end();

@@ -10,7 +10,8 @@
     "db:local": "tsx scripts/local-postgres.ts",
     "db:push": "drizzle-kit push --force",
     "db:seed": "tsx src/db/seed.ts",
-    "db:reset": "drizzle-kit push --force && tsx src/db/seed.ts"
+    "db:reset": "drizzle-kit push --force && tsx src/db/seed.ts",
+    "db:migrate-flows": "tsx scripts/migrate-flows.ts"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",

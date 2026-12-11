@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
-const PUBLIC = ["/login", "/api/auth/login"];
+const PUBLIC = ["/login", "/api/auth/login", "/api/auth/password-request"];
 
 /** 未ログインのアクセスをログイン画面へ (Next.js 16 proxy) */
 export async function proxy(req: NextRequest) {

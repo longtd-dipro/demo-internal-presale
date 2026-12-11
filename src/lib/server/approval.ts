@@ -86,6 +86,8 @@ async function setTargetStatus(tx: Tx, type: TargetType, id: number, status: str
     case "budget": await tx.update(schema.budgets).set({ status, approvedAt: status === "承認済" ? new Date() : null }).where(eq(schema.budgets.id, id)); break;
     case "po": await tx.update(schema.purchaseOrders).set({ status }).where(eq(schema.purchaseOrders.id, id)); break;
     case "expense": await tx.update(schema.expenses).set({ status }).where(eq(schema.expenses.id, id)); break;
+    case "document": await tx.update(schema.documents).set({ status, updatedAt: new Date() }).where(eq(schema.documents.id, id)); break;
+    case "vendor": await tx.update(schema.vendors).set({ status: status === "承認済" ? "本登録" : status === "承認待ち" ? "審査中" : "仮登録", updatedAt: new Date() }).where(eq(schema.vendors.id, id)); break;
     case "attendance": {
       const ids = (payload?.ids as number[] | undefined) ?? [id];
       await tx.update(schema.attendances).set({ status: status === "差戻し" ? "下書き" : status }).where(inArray(schema.attendances.id, ids));
@@ -118,4 +120,29 @@ async function onApproved(tx: Tx, type: TargetType, id: number) {
     const target = po?.kind === "アズビル発注" || vendor?.btob;
     await tx.update(schema.purchaseOrders).set({ sendStatus: target ? "未送信" : "対象外" }).where(eq(schema.purchaseOrders.id, id));
   }
+}
+
+/**
+ * 申請の取り下げ / 取り戻し (申請者本人)
+ *  - withdraw (取り下げ): まだ誰も承認していない申請を取り消す
+ *  - recall   (取り戻し): 途中まで承認済みでも、最終承認前なら申請者の手元へ戻す
+ * どちらも対象データは「下書き」に戻り、修正して再申請できる
+ */
+export async function cancelApproval(user: SessionUser, requestId: number, mode: "withdraw" | "recall") {
+  return db.transaction(async (tx) => {
+    const req = await tx.query.approvalRequests.findFirst({ where: eq(schema.approvalRequests.id, requestId) });
+    if (!req) throw new ApiError(404, "申請が見つかりません");
+    if (req.applicantId !== user.id && user.role !== "admin") throw new ApiError(403, "申請者本人のみ操作できます");
+    if (req.status !== "承認待ち") throw new ApiError(409, "承認待ちの申請のみ操作できます");
+    const steps = await tx.query.approvalSteps.findMany({ where: eq(schema.approvalSteps.requestId, requestId) });
+    if (mode === "withdraw" && steps.some((s) => s.status === "承認済")) throw new ApiError(409, "既に承認が始まっているため取り下げできません (取り戻しを使用してください)");
+    const label = mode === "withdraw" ? "取下げ" : "取戻し";
+    await tx.update(schema.approvalRequests).set({ status: label, closedAt: new Date() }).where(eq(schema.approvalRequests.id, requestId));
+    await tx.update(schema.approvalSteps).set({ status: "未着手" }).where(and(eq(schema.approvalSteps.requestId, requestId), eq(schema.approvalSteps.status, "承認待ち")));
+    const type = req.targetType as TargetType;
+    if (type === "vendor") await tx.update(schema.vendors).set({ status: "仮登録" }).where(eq(schema.vendors.id, req.targetId));
+    else await setTargetStatus(tx, type, req.targetId, type === "attendance" ? "下書き" : "下書き", req.payload);
+    await writeHistory(tx, type, req.targetId, label, user.id, { approval: req.code });
+    return { status: label };
+  });
 }

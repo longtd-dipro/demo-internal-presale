@@ -23,6 +23,7 @@ export const SCREEN_ACCESS: Record<string, Role[]> = {
   "/invoices": ["admin", "exec", "ga_mgr", "ga", "ops", "sales_mgr", "sales", "tech_mgr"],
   "/masters": ["admin", "exec", "ga_mgr", "ga", "ops", "sales_mgr", "tech_mgr"],
   "/integrations": ["admin", "ga_mgr", "ga", "ops"],
+  "/closing": ["admin", "exec", "ga_mgr", "ga", "ops"],
 };
 
 /** マスタ等の編集権限 */

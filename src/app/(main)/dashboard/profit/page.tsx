@@ -14,7 +14,7 @@ export default async function ProfitDashboard() {
   await requireAccess("/dashboard/profit");
   const sums = await orderSummaries();
   const sales = await db.execute<{ ym: string; amt: string }>(sql`
-    select to_char(issue_date, 'YYYY-MM') ym, sum(amount) amt from invoices where status <> '未発行' and issue_date >= ${dayjs().subtract(11, "month").startOf("month").format("YYYY-MM-DD")} group by 1`);
+    select to_char(issue_date, 'YYYY-MM') ym, sum(amount) amt from invoices where status in ('発行済','一部入金','入金済') and issue_date >= ${dayjs().subtract(11, "month").startOf("month").format("YYYY-MM-DD")} group by 1`);
   const months = Array.from({ length: 12 }, (_, i) => dayjs().subtract(11 - i, "month").format("YYYY-MM"));
   const m = new Map(sales.rows.map((r) => [r.ym, Number(r.amt)]));
   const contract = sums.reduce((a, o) => a + o.contractAmount, 0), budget = sums.reduce((a, o) => a + (o.budget || o.orderBudget), 0);

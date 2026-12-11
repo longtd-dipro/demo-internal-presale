@@ -1,0 +1,52 @@
+/**
+ * データ作成・更新処理 (バッチ) と 出力・帳票 (レポート) の定義 — 画面側で使う情報のみ
+ * 実処理は src/lib/server/batch-run.ts / report-run.ts
+ */
+export type Col = { key: string; title: string; money?: boolean; num?: boolean };
+export type BatchDef = { key: string; label: string; group: string; sc: number[]; eta: number[]; desc: string; cols: Col[]; execLabel: string };
+export type ReportDef = { key: string; label: string; group: string; sc: number[]; eta: number[]; desc: string; cols: Col[]; month?: boolean; confirm?: boolean; print?: boolean };
+
+const EXP: Col[] = [{ key: "code", title: "申請No." }, { key: "kind", title: "種別" }, { key: "employee", title: "申請者" }, { key: "title", title: "件名" }, { key: "applyDate", title: "申請日" }, { key: "amount", title: "金額", money: true }, { key: "status", title: "状態" }];
+const PAY: Col[] = [{ key: "batchCode", title: "支払バッチ" }, { key: "vendor", title: "取引先" }, { key: "payDate", title: "支払日" }, { key: "method", title: "方法" }, { key: "amount", title: "支払額", money: true }, { key: "status", title: "状態" }];
+
+export const BATCHES: BatchDef[] = [
+  { key: "expense_data", label: "経費精算データ作成", group: "経費精算・支払依頼の処理", sc: [59], eta: [367, 384], desc: "承認済の経費精算を抽出し、仕訳データと振込データ (FBANK) を作成します。作成後、経費精算は支払済になります。", cols: EXP, execLabel: "データ作成" },
+  { key: "expense_journal", label: "経費精算自動仕訳作成", group: "経費精算・支払依頼の処理", sc: [61], eta: [384], desc: "振込日と開始伝票No.をもとに経費精算の仕訳データを作成し、Galileopt と連携します。", cols: EXP, execLabel: "仕訳作成・連携" },
+  { key: "expense_notice", label: "経費精算支払通知書発行", group: "経費精算・支払依頼の処理", sc: [62], eta: [385], desc: "振込一覧表に記載された社員へ、支払通知書 (PDF) を添付したメールを送信します。", cols: EXP, execLabel: "通知書発行・メール送信" },
+  { key: "expense_next", label: "経費精算次回更新", group: "経費精算・支払依頼の処理", sc: [63], eta: [374, 386], desc: "今回分の経費精算データを確定し、次回の抽出・作成を可能にします。", cols: EXP, execLabel: "次回更新" },
+  { key: "payreq_data", label: "支払依頼支払予定データ作成", group: "経費精算・支払依頼の処理", sc: [64], eta: [387], desc: "承認済の支払依頼から支払予定データを作成します。", cols: EXP, execLabel: "データ作成" },
+  { key: "payreq_journal", label: "支払依頼自動仕訳作成", group: "経費精算・支払依頼の処理", sc: [66], eta: [389], desc: "振込が完了した支払依頼の仕訳データを作成し、Galileopt と連携します。", cols: EXP, execLabel: "仕訳作成・連携" },
+  { key: "payreq_next", label: "支払依頼次回更新", group: "経費精算・支払依頼の処理", sc: [67], eta: [381, 390], desc: "支払予定データを確定し、次回の抽出・作成を可能にします。", cols: EXP, execLabel: "次回更新" },
+  { key: "attendance_journal", label: "出面会計仕訳データ作成", group: "出面", sc: [73], eta: [477], desc: "承認済の出面をもとに、標準単価ベースで労務費の仕訳データを作成します。実行すると対象月の出面は締め (確定) となり、以後は修正できません。", cols: [{ key: "code", title: "受注No." }, { key: "name", title: "工事名称" }, { key: "hours", title: "工数(h)", num: true }, { key: "amount", title: "労務費", money: true }], execLabel: "仕訳作成・連携" },
+  { key: "payment_mail", label: "支払明細書メール送信", group: "検収・支払", sc: [43], eta: [236], desc: "支払日を条件に、取引先ごとの支払明細書 (支払通知書) を自動生成しメールで送信します。", cols: PAY, execLabel: "メール送信" },
+  { key: "payment_auto", label: "支払自動振替", group: "検収・支払", sc: [46], eta: [], desc: "支払時の仕訳データを作成し、自動で Galileopt に連携します。", cols: PAY, execLabel: "仕訳作成・連携" },
+  { key: "densai", label: "でんさい出力", group: "請求・入金・決算", sc: [93], eta: [], desc: "MUFG (Biz STATION) と連携するための、でんさい払いの支払データを作成し CSV を出力します。", cols: PAY, execLabel: "Biz STATION 出力" },
+  { key: "densai_settle", label: "でんさい自動決済", group: "請求・入金・決算", sc: [100], eta: [], desc: "支払データ作成で定められたでんさいの決済日付に、決済の仕訳を起こします。", cols: PAY, execLabel: "決済仕訳作成" },
+  { key: "completion", label: "完成工事確定", group: "請求・入金・決算", sc: [95], eta: [], desc: "進捗 100% (または工期終了かつ 95% 以上) の未成工事を抽出し、完成区分を「完成」に確定します。", cols: [{ key: "code", title: "受注No." }, { key: "name", title: "工事名称" }, { key: "endDate", title: "工期(終了)" }, { key: "progress", title: "進捗(%)", num: true }, { key: "contractAmount", title: "受注金額", money: true }], execLabel: "完成確定" },
+  { key: "closing", label: "決算確定", group: "請求・入金・決算", sc: [96], eta: [], desc: "当期の売上・原価を確定し、会計期間を翌期に更新します。", cols: [{ key: "item", title: "項目" }, { key: "value", title: "金額", money: true }], execLabel: "決算確定" },
+  { key: "azbil_data", label: "アズビル専用発注データ作成", group: "発注・工事照会", sc: [], eta: [882], desc: "承認済・未送信のアズビル発注から WebEDI 用の発注データを作成し送信します。", cols: [{ key: "code", title: "発注No." }, { key: "orderName", title: "工事" }, { key: "title", title: "件名" }, { key: "amount", title: "発注金額", money: true }, { key: "sendStatus", title: "送信" }], execLabel: "WebEDI 送信" },
+];
+
+export const REPORTS: ReportDef[] = [
+  { key: "inspection_checklist", label: "検収チェックリスト", group: "検収・支払", sc: [40], eta: [214, 219], desc: "検収日・発注先・管理部門・担当者で検索した検収の一覧 (アズビルも同様)。", month: true, cols: [{ key: "code", title: "検収No." }, { key: "inspectDate", title: "検収日" }, { key: "poCode", title: "発注No." }, { key: "kind", title: "種別" }, { key: "vendor", title: "発注先" }, { key: "orderName", title: "工事" }, { key: "rate", title: "出来高%", num: true }, { key: "amount", title: "検収額", money: true }], print: true },
+  { key: "payment_list", label: "支払一覧表", group: "検収・支払", sc: [47], eta: [218, 235, 500], desc: "複数の取引先に対する支払内容を一覧で確認・出力します。", month: true, cols: PAY, print: true },
+  { key: "payment_notice", label: "支払通知書", group: "検収・支払", sc: [48], eta: [236], desc: "取引先ごとの支払通知書 (印刷・PDF 出力)。", month: true, cols: [{ key: "vendor", title: "取引先" }, { key: "address", title: "住所" }, { key: "payDate", title: "支払日" }, { key: "count", title: "件数", num: true }, { key: "amount", title: "支払額", money: true }], print: true },
+  { key: "expense_transfer", label: "経費精算振込一覧表", group: "経費精算・支払依頼の処理", sc: [60], eta: [519], desc: "経費精算データ作成で生成された振込データの一覧。", month: true, cols: [{ key: "employee", title: "社員" }, { key: "count", title: "件数", num: true }, { key: "amount", title: "振込額", money: true }], print: true },
+  { key: "payreq_transfer", label: "支払依頼振込一覧表", group: "経費精算・支払依頼の処理", sc: [65], eta: [519], desc: "支払依頼の振込一覧 (FB データ作成)。", month: true, cols: EXP, print: true },
+  { key: "attendance_checklist", label: "出面チェックリスト", group: "出面", sc: [70], eta: [476], desc: "各部門の管理職が、現場担当者の出面 (作業時間・工数) を月単位でチェックします。", month: true, cols: [{ key: "employee", title: "社員" }, { key: "days", title: "出勤日数", num: true }, { key: "hours", title: "定時(h)", num: true }, { key: "overtime", title: "残業(h)", num: true }, { key: "draft", title: "未申請", num: true }, { key: "pending", title: "承認待ち", num: true }, { key: "approved", title: "承認済", num: true }] },
+  { key: "site_attendance", label: "現場出面一覧", group: "出面", sc: [71], eta: [441, 456, 464, 478], desc: "現場ごとの出面 (自社・協力会社) の集計。行をクリックすると現場出面詳細を表示します。", month: true, cols: [{ key: "code", title: "受注No." }, { key: "name", title: "工事名称" }, { key: "people", title: "作業者数", num: true }, { key: "hours", title: "自社工数(h)", num: true }, { key: "partner", title: "協力会社工数(h)", num: true }, { key: "amount", title: "労務費", money: true }] },
+  { key: "stock_checklist", label: "在庫入出庫チェックリスト", group: "在庫", sc: [78], eta: [549, 550, 551], desc: "在庫の入出庫履歴を確認し、確認済にします。", month: true, confirm: true, cols: [{ key: "moveDate", title: "日付" }, { key: "kind", title: "区分" }, { key: "item", title: "品名" }, { key: "qty", title: "数量", num: true }, { key: "orderCode", title: "払出先" }, { key: "note", title: "備考" }, { key: "confirmed", title: "確認" }] },
+  { key: "equip_checklist", label: "機器入出庫チェックリスト", group: "在庫", sc: [81], eta: [559, 560, 561], desc: "機器の入庫・出荷依頼の状況を確認します。", cols: [{ key: "code", title: "番号" }, { key: "kindLabel", title: "区分" }, { key: "title", title: "件名" }, { key: "docDate", title: "日付" }, { key: "orderName", title: "工事" }, { key: "status", title: "状態" }] },
+  { key: "stock_order_status", label: "在庫発注状況", group: "在庫", sc: [], eta: [539], desc: "発注点を下回った在庫品と、発注の要否を一覧表示します。", cols: [{ key: "code", title: "品目コード" }, { key: "name", title: "品名" }, { key: "location", title: "保管場所" }, { key: "qty", title: "在庫数", num: true }, { key: "minQty", title: "発注点", num: true }, { key: "state", title: "状況" }] },
+  { key: "cost_transfer", label: "在庫原価振替一覧", group: "在庫", sc: [], eta: [567, 568], desc: "現場へ払い出した在庫品の原価振替額を工事別に集計します。", month: true, cols: [{ key: "code", title: "受注No." }, { key: "name", title: "工事名称" }, { key: "count", title: "払出件数", num: true }, { key: "amount", title: "振替額", money: true }] },
+  { key: "ar_list", label: "売掛金一覧", group: "請求・入金・決算", sc: [], eta: [491, 494], desc: "得意先別の売掛金残高 (未入金の請求)。", cols: [{ key: "customer", title: "得意先" }, { key: "count", title: "請求件数", num: true }, { key: "billed", title: "請求額(税込)", money: true }, { key: "received", title: "入金済", money: true }, { key: "balance", title: "売掛残", money: true }, { key: "overdue", title: "期日超過", money: true }], print: true },
+  { key: "ar_ap", label: "買掛、売掛残出力", group: "請求・入金・決算", sc: [94], eta: [], desc: "月末の買掛金・売掛金の残額 (取引先別)。CSV / Excel で出力します。", cols: [{ key: "type", title: "区分" }, { key: "partner", title: "取引先" }, { key: "amount", title: "残高", money: true }], print: true },
+  { key: "receipt_schedule", label: "入金予定表出力", group: "請求・入金・決算", sc: [101], eta: [], desc: "請求日と取引先マスタの回収条件をもとにした入金予定表。", cols: [{ key: "dueDate", title: "入金予定日" }, { key: "customer", title: "得意先" }, { key: "code", title: "請求No." }, { key: "title", title: "件名" }, { key: "balance", title: "予定額", money: true }, { key: "status", title: "状態" }], print: true },
+  { key: "invoice_receipt", label: "工事別請求入金一覧表出力", group: "請求・入金・決算", sc: [102], eta: [], desc: "工事別・担当者別の請求入金一覧。", cols: [{ key: "code", title: "受注No." }, { key: "name", title: "工事名称" }, { key: "manager", title: "担当者" }, { key: "contract", title: "受注金額", money: true }, { key: "billed", title: "請求累計", money: true }, { key: "received", title: "入金累計", money: true }], print: true },
+  { key: "sales_list", label: "売上一覧", group: "請求・入金・決算", sc: [], eta: [530, 532], desc: "請求発行 (売上計上) の月別一覧。", month: true, cols: [{ key: "issueDate", title: "計上日" }, { key: "code", title: "請求No." }, { key: "customer", title: "得意先" }, { key: "title", title: "件名" }, { key: "amount", title: "売上(税抜)", money: true }] },
+  { key: "export_history", label: "データ出力履歴", group: "マスタ・データ出力", sc: [], eta: [523], desc: "CSV / Excel 出力・外部連携ファイル出力の履歴。", cols: [{ key: "createdAt", title: "日時" }, { key: "system", title: "出力先" }, { key: "kind", title: "内容" }, { key: "count", title: "件数", num: true }, { key: "message", title: "メッセージ" }] },
+  { key: "external_export", label: "外部データ出力", group: "マスタ・データ出力", sc: [104], eta: [], desc: "システム内のテーブルデータを条件を指定して出力します (受注・発注・検収・請求・取引先・社員)。", cols: [{ key: "table", title: "テーブル" }, { key: "label", title: "名称" }, { key: "count", title: "件数", num: true }] },
+];
+
+export const batchDef = (k: string) => BATCHES.find((b) => b.key === k);
+export const reportDef = (k: string) => REPORTS.find((r) => r.key === k);

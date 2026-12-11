@@ -69,9 +69,11 @@ export function FormFields({ fields }: { fields: Field[] }) {
 }
 
 /** 汎用 登録/編集モーダル */
-export default function FormModal({ open, title, fields, initial, onCancel, onSubmit, width = 760, loading, children }: {
+export default function FormModal({ open, title, fields, initial, onCancel, onSubmit, width = 760, loading, children, onValuesChange }: {
   open: boolean; title: string; fields: Field[]; initial?: Record<string, unknown>; onCancel: () => void;
   onSubmit: (v: Record<string, unknown>) => Promise<unknown> | void; width?: number; loading?: boolean; children?: React.ReactNode;
+  /** 入力連動 (自動入力など) */
+  onValuesChange?: (changed: Record<string, unknown>, setValues: (v: Record<string, unknown>) => void) => void;
 }) {
   const [form] = Form.useForm();
   // 開くたびにフォームを作り直し、初期値は initialValues で渡す
@@ -84,7 +86,7 @@ export default function FormModal({ open, title, fields, initial, onCancel, onSu
   return (
     <Modal open={open} title={title} width={width} onCancel={onCancel} okText="保存" cancelText="キャンセル" confirmLoading={loading} destroyOnHidden
       onOk={async () => { const v = await form.validateFields(); await onSubmit(fromForm(fields, v)); }}>
-      <Form key={session} form={form} layout="vertical" requiredMark className="pt-2" initialValues={values}>
+      <Form key={session} form={form} layout="vertical" requiredMark className="pt-2" initialValues={values} onValuesChange={(c) => onValuesChange?.(c, (v) => form.setFieldsValue(v))}>
         <FormFields fields={fields} />
         {children}
       </Form>

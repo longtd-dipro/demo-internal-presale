@@ -6,7 +6,7 @@ import InventoryClient from "./client";
 
 /** SC74 在庫管理 (入庫・現場払出・棚卸) */
 export default async function InventoryPage() {
-  await requireUser();
+  const user = await requireUser();
   const [items, moves, opts] = await Promise.all([
     db.select().from(s.inventoryItems).orderBy(s.inventoryItems.code),
     db.select({ m: s.inventoryMoves, item: s.inventoryItems.name, unit: s.inventoryItems.unit, orderCode: s.orders.code, user: s.employees.name }).from(s.inventoryMoves)
@@ -14,5 +14,5 @@ export default async function InventoryPage() {
       .leftJoin(s.employees, eq(s.employees.id, s.inventoryMoves.createdBy)).orderBy(desc(s.inventoryMoves.createdAt)).limit(100),
     options(),
   ]);
-  return <InventoryClient items={items} moves={moves.map((r) => ({ ...r.m, item: r.item, unit: r.unit, orderCode: r.orderCode, user: r.user }))} opts={opts} />;
+  return <InventoryClient canInspect={["admin", "ops", "ga_mgr", "ga", "tech_mgr"].includes(user.role)} items={items} moves={moves.map((r) => ({ ...r.m, item: r.item, unit: r.unit, orderCode: r.orderCode, user: r.user }))} opts={opts} />;
 }
