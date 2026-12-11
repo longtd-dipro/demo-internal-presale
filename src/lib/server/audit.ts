@@ -24,7 +24,7 @@ export function diffOf(before: Record<string, unknown>, after: Record<string, un
  * 採番: PREFIX + YYMM + 連番4桁 (例: PO-2612-0001)
  * 同一トランザクション内で advisory lock を取り、重複を防ぐ
  */
-export async function nextCode(x: Exec, table: "estimates" | "purchase_orders" | "inspections" | "invoices" | "expenses" | "approval_requests" | "deals" | "orders" | "design_requests", prefix: string) {
+export async function nextCode(x: Exec, table: "estimates" | "purchase_orders" | "inspections" | "invoices" | "expenses" | "approval_requests" | "deals" | "orders" | "design_requests" | "documents", prefix: string) {
   const ym = dayjs().format("YYMM");
   const head = `${prefix}-${ym}-`;
   await x.execute(sql`select pg_advisory_xact_lock(hashtext(${head}))`);

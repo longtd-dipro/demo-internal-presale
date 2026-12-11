@@ -1,4 +1,4 @@
-import { desc, eq, inArray, or } from "drizzle-orm";
+import { and, desc, eq, inArray, or } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { requireUser } from "@/lib/server/session";
 import { approvalList, options } from "@/lib/server/queries";
@@ -18,6 +18,8 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Pro
     options(),
     approvalList({}),
   ]);
-  return <ExpensesClient openNew={isNew === "1"} userId={user.id} ga={ga} openId={id ? Number(id) : undefined} opts={opts}
+  const advances = await db.select({ id: s.expenses.id, code: s.expenses.code, title: s.expenses.title, amount: s.expenses.amount, employeeId: s.expenses.employeeId, status: s.expenses.status, settledAt: s.expenses.settledAt }).from(s.expenses)
+    .where(and(eq(s.expenses.kind, "仮払申請"), inArray(s.expenses.status, ["承認済", "支払済"])));
+  return <ExpensesClient advances={advances} openNew={isNew === "1"} userId={user.id} ga={ga} openId={id ? Number(id) : undefined} opts={opts}
     rows={rows.map((r) => ({ ...r.e, employee: r.employee, orderCode: r.orderCode, items: items.filter((i) => i.expenseId === r.e.id), approval: apr.find((a) => a.targetType === "expense" && a.targetId === r.e.id) ?? null }))} />;
 }

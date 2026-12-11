@@ -17,8 +17,8 @@ export const POST = route(async ({ req, user }) => {
   return db.transaction(async (tx) => {
     const rows = await tx.select({ i: s.inspections, vendorId: s.purchaseOrders.vendorId, taxRate: s.purchaseOrders.taxRate })
       .from(s.inspections).innerJoin(s.purchaseOrders, eq(s.purchaseOrders.id, s.inspections.poId))
-      .where(and(eq(s.inspections.status, "検収済"), isNull(s.inspections.paymentId), lte(s.inspections.inspectMonth, month)));
-    if (!rows.length) throw new ApiError(409, `${month} 以前の未払検収はありません`);
+      .where(and(eq(s.inspections.status, "検収済"), eq(s.inspections.matchStatus, "照合済"), isNull(s.inspections.paymentId), lte(s.inspections.inspectMonth, month)));
+    if (!rows.length) throw new ApiError(409, `${month} 以前の請求書照合済・未払の検収はありません`);
     const vendors = await tx.select().from(s.vendors).where(inArray(s.vendors.id, [...new Set(rows.map((r) => r.vendorId))]));
     const batchCode = `PAY-${month.replace("-", "")}-${dayjs().format("HHmmss")}`;
     const created = [];

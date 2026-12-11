@@ -59,6 +59,11 @@ export default function PoEditor({ open, onClose, init, opts }: { open: boolean;
           <Col span={12}><Form.Item name="specialNote" label="特記事項 (テンプレート)"><Input.TextArea rows={2} /></Form.Item></Col>
         </Row>
       </Form>
+      <div className="mb-2 flex items-center gap-2">
+        <span className="text-sm text-sub">テンプレート:</span>
+        <Select className="w-[320px]" placeholder="発注項目テンプレートから明細を入力" allowClear options={opts.templates.filter((t) => !kind || String(t.extra?.kind ?? "") === kind || !t.extra?.kind)}
+          onChange={(id) => { const t = opts.templates.find((x) => x.value === id); if (!t) return; try { const lines = JSON.parse(String(t.extra.lines ?? "[]")) as PoLine[]; if (lines.length) setItems(lines.map((l) => ({ name: l.name, spec: l.spec ?? null, qty: Number(l.qty) || 1, unit: l.unit ?? "式", unitPrice: Number(l.unitPrice) || 0 }))); } catch { /* noop */ } }} />
+      </div>
       <LineItems<PoLine> rows={items} onChange={setItems} blank={() => ({ name: "", spec: null, qty: 1, unit: "式", unitPrice: 0 })}
         cols={[
           { key: "name", title: "品名・作業内容", width: 240 }, { key: "spec", title: "仕様・型番", width: 180 }, { key: "qty", title: "数量", type: "number", width: 90 },

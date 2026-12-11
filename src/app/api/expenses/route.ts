@@ -1,13 +1,7 @@
-import { z } from "zod";
+import { ExpenseBody as Body } from "@/lib/server/expense";
 import { db, schema as s } from "@/db";
 import { body, route } from "@/lib/server/api";
 import { nextCode, writeHistory } from "@/lib/server/audit";
-
-const Item = z.object({ useDate: z.string(), account: z.string().min(1).max(50), description: z.string().trim().min(1).max(200), amount: z.number().int().positive(), receipt: z.boolean().default(true) });
-const Body = z.object({
-  kind: z.enum(["旅費交通費", "交際費", "経費精算", "仮払申請", "支払依頼"]), title: z.string().trim().min(1).max(200), orderId: z.number().int().positive().nullish(),
-  applyDate: z.string(), note: z.string().max(2000).nullish(), items: z.array(Item).min(1, "明細を1行以上入力してください").max(100),
-});
 
 /** 経費・申請書の作成 (SC55) */
 export const POST = route(async ({ req, user }) => {

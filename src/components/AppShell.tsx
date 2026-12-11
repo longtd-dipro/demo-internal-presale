@@ -30,6 +30,7 @@ const ICON: Record<string, string> = {
   partner: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.6 3.5 6"/>',
   phone: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18h2"/>',
   swap: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
+  plus: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>',
   chev: '<path d="m6 9 6 6 6-6"/>',
   arrow: '<path d="m9 6 6 6-6 6"/>',
   stogOpen: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/><path d="m15.5 10-2 2 2 2"/>',

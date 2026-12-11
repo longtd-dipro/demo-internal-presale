@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Checkbox, Divider, Form, Input, Select } from "antd";
+import { Alert, Button, Checkbox, Divider, Form, Input, Modal, Select } from "antd";
 import { LockOutlined, SafetyCertificateOutlined, UserOutlined } from "@ant-design/icons";
 import { LOGO_FULL, LOGO_FULL_W } from "@/components/logos";
 import { useI18n } from "@/i18n/I18n";
@@ -24,6 +24,9 @@ export default function LoginPage() {
   const [form] = Form.useForm();
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [pw, setPw] = useState(false);
+  const [pwDone, setPwDone] = useState(false);
+  const [pwForm] = Form.useForm();
 
   const submit = async (v: { loginId: string; password: string }) => {
     setLoading(true); setErr(null);
@@ -63,14 +66,17 @@ export default function LoginPage() {
             OneGate (SSO) でログイン
           </Button>
           <Divider plain className="!text-sm !text-mute">または</Divider>
-          <Form form={form} layout="vertical" onFinish={submit} initialValues={{ loginId: "CK00001", password: "password", save: true }}>
+          <Form form={form} layout="vertical" onFinish={submit} initialValues={{ loginId: "CK10234", password: "password", save: true }}>
             <Form.Item label="ログインID" name="loginId" rules={[{ required: true, message: "ログインIDを入力してください" }]}>
               <Input size="large" prefix={<UserOutlined />} autoComplete="username" />
             </Form.Item>
             <Form.Item label="パスワード" name="password" rules={[{ required: true, message: "パスワードを入力してください" }]}>
               <Input.Password size="large" prefix={<LockOutlined />} autoComplete="current-password" />
             </Form.Item>
-            <Form.Item name="save" valuePropName="checked" className="!-mt-2 !mb-3"><Checkbox>ログインIDを保存する</Checkbox></Form.Item>
+            <div className="!-mt-2 !mb-3 flex items-center justify-between">
+              <Form.Item name="save" valuePropName="checked" noStyle><Checkbox>ログインIDを保存する</Checkbox></Form.Item>
+              <a onClick={() => setPw(true)}>パスワードをお忘れの方</a>
+            </div>
             {err && <Alert type="error" showIcon title={err} className="!mb-3" />}
             <Button type="primary" htmlType="submit" size="large" block loading={loading}>ログイン</Button>
           </Form>
@@ -81,6 +87,20 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
+      <Modal open={pw} title="パスワード再発行リクエスト" okText={pwDone ? "閉じる" : "送信"} cancelButtonProps={{ style: pwDone ? { display: "none" } : undefined }} onCancel={() => { setPw(false); setPwDone(false); }}
+        onOk={async () => {
+          if (pwDone) { setPw(false); setPwDone(false); return; }
+          const v = await pwForm.validateFields();
+          const r = await fetch("/api/auth/password-request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(v) });
+          if (r.ok) setPwDone(true);
+        }}>
+        {pwDone ? <Alert type="success" showIcon title="管理者 (パスワード発行権限者) へリクエストを送信しました。" description="再発行されたパスワードは管理者から連絡があります。" /> : (
+          <Form form={pwForm} layout="vertical" initialValues={{ loginId: form.getFieldValue("loginId") }}>
+            <Form.Item name="loginId" label="ログインID" rules={[{ required: true, message: "ログインIDを入力してください" }]}><Input /></Form.Item>
+            <Form.Item name="message" label="連絡事項 (任意)"><Input.TextArea rows={3} /></Form.Item>
+          </Form>
+        )}
+      </Modal>
     </div>
   );
 }

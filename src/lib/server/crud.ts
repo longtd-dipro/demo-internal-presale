@@ -45,6 +45,7 @@ export const ENTITIES: Record<string, Entity> = {
       code: req(20), name: req(), kana: str(), kind: req(20), status: req(20), zip: str(10), address: str(300), tel: str(30), contact: str(100),
       closingDay: str(20), payDay: str(20), payMethod: str(20), bankCode: str(4), bankName: str(100), branchCode: str(3), branchName: str(100),
       accountType: str(10), accountNo: str(10), accountName: str(100), creditLimit: money, creditRank: str(5), btob: z.boolean().default(false), note: str(2000),
+      salesType: str(20), nda: z.enum(["確認済", "要確認"]).default("要確認"), antisocial: z.enum(["未確認", "確認済", "要確認"]).default("未確認"), creditReview: str(2000),
     }),
     writeRoles: ALL_BUT_VIEW, deleteRoles: EDIT_MASTER,
   },
@@ -69,7 +70,7 @@ export const ENTITIES: Record<string, Entity> = {
   },
   designs: {
     table: s.designRequests, label: "設計依頼",
-    schema: z.object({ dealId: fk, title: req(), requesterId: fk, assigneeId: fk, requestDate: z.string(), dueDate: day, status: req(20), content: str(5000) }),
+    schema: z.object({ dealId: fk, title: req(), requesterId: fk, assigneeId: fk, requestDate: z.string(), dueDate: day, status: z.enum(["依頼中", "受付", "作成中", "確認待ち", "完了"]), content: str(5000), result: str(5000), nasPath: str(300) }),
     codePrefix: { prefix: "DR", table: "design_requests" },
   },
 };

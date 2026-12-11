@@ -17,6 +17,8 @@ export function orderFields(opts: Options): Field[] {
   return [
     { name: "dealId", label: "商談", type: "select", options: opts.deals, span: 24 },
     { name: "name", label: "工事名称", required: true, span: 24 },
+    { name: "regType", label: "登録区分", type: "select", options: ["新規受注", "追加工事"], required: true, span: 8, extra: "追加工事は新しい受注No.で登録 (既存工事の予算変更は実行予算タブで)" },
+    { name: "parentOrderId", label: "元工事 (追加工事の場合)", type: "select", options: opts.orders, span: 16 },
     { name: "customerId", label: "客先 (注文者)", type: "select", options: opts.customers, required: true },
     { name: "buildingId", label: "建物", type: "select", options: opts.buildings },
     { name: "kind", label: "工事区分", type: "select", options: ["新築", "改修", "更新", "保守", "メンテ"], required: true, span: 6 },
@@ -28,6 +30,8 @@ export function orderFields(opts: Options): Field[] {
     { name: "salesId", label: "営業担当", type: "select", options: opts.employees, span: 8 },
     { name: "managerId", label: "工事担当", type: "select", options: opts.employees, span: 8 },
     { name: "departmentId", label: "施工担当部署", type: "select", options: opts.departments, span: 8 },
+    { name: "clientPoNo", label: "客先注文番号", span: 8 },
+    { name: "clientPoPath", label: "客先注文書 NAS Path", span: 16 },
     { name: "site", label: "現場住所", span: 24 },
     { name: "note", label: "備考", type: "textarea", span: 24 },
   ];
@@ -69,7 +73,7 @@ export default function OrdersClient({ rows, opts, q: q0, dealId }: { rows: Row[
         <SitesTable rows={list} />
       </Card>
       <FormModal open={open} title="受注登録" fields={fields} loading={loading} onCancel={() => setOpen(false)}
-        initial={deal ? { dealId, name: deal.label.replace(/^\S+\s/, "") } : { kind: "改修" }}
+        initial={deal ? { dealId, name: deal.label.replace(/^\S+\s/, ""), regType: "新規受注" } : { kind: "改修", regType: "新規受注" }}
         onSubmit={async (v) => { const r = await call<{ id: number }>("POST", "/api/orders", v, { success: "受注を登録しました (下書き)" }); if (r) { setOpen(false); router.push(`/orders/${r.id}`); } }} />
     </>
   );

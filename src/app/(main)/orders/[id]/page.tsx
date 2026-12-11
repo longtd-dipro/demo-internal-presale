@@ -40,6 +40,8 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
   add("労務費", "actual", sum.costParts.labor);
   add("材料費", "actual", sum.costParts.inventory);
   add("経費", "actual", sum.costParts.expense);
+  const forecast = await db.query.documents.findFirst({ where: (d, { and, eq }) => and(eq(d.kind, "cost_forecast"), eq(d.orderId, id)) });
+  const poItemsAll = pos.flatMap((p) => poItems.filter((i) => i.poId === p.p.id).map((i) => ({ poCode: p.p.code, kind: p.p.kind, vendor: p.vendor, status: p.p.status, name: i.name, spec: i.spec, qty: Number(i.qty), unit: i.unit, unitPrice: i.unitPrice, amount: i.amount })));
   const hours = await db.execute<{ name: string; h: string; ot: string }>(sql`
     select e.name, sum(a.hours) h, sum(a.overtime) ot from attendances a join employees e on e.id = a.employee_id where a.order_id = ${id} group by e.name order by e.name`);
 
@@ -60,6 +62,12 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
       cost={[...byCost.entries()].map(([costItem, v]) => ({ costItem, ...v }))}
       labor={hours.rows.map((r) => ({ name: r.name, hours: Number(r.h), overtime: Number(r.ot), amount: Math.round((Number(r.h) + Number(r.ot) * 1.25) * LABOR_RATE) }))}
       opts={opts}
+      forecastPlan={(forecast?.data?.plan as Record<string, number> | undefined) ?? null}
+      completionCheck={{
+        unbilled: Math.max(0, sum.contractAmount - invoices.filter((i) => i.status !== "差戻し").reduce((a, i) => a + i.amount, 0)),
+        uninspected: pos.filter((p) => p.p.status === "承認済").reduce((a, p) => a + Math.max(0, p.p.amount - p.inspected), 0),
+      }}
+      purchased={poItemsAll}
     />
   );
 }

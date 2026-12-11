@@ -18,7 +18,8 @@ export default async function InspectionsPage({ searchParams }: { searchParams: 
       .from(s.inspections).innerJoin(s.purchaseOrders, eq(s.purchaseOrders.id, s.inspections.poId)).leftJoin(s.vendors, eq(s.vendors.id, s.purchaseOrders.vendorId))
       .leftJoin(s.orders, eq(s.orders.id, s.purchaseOrders.orderId)).orderBy(desc(s.inspections.createdAt)).limit(300),
   ]);
-  return <InspectionsClient canCancel={["admin", "ops", "ga_mgr", "tech_mgr"].includes(user.role)} focus={po ? Number(po) : undefined}
+  const items = await db.select().from(s.purchaseOrderItems);
+  return <InspectionsClient poItems={items.map((i) => ({ poId: i.poId, name: i.name, qty: Number(i.qty), unit: i.unit, unitPrice: i.unitPrice }))} canCancel={["admin", "ops", "ga_mgr", "tech_mgr"].includes(user.role)} canMatch={["admin", "ops", "ga_mgr", "ga"].includes(user.role)} focus={po ? Number(po) : undefined}
     pos={pos.map((r) => ({ ...r.p, vendor: r.vendor, btob: r.btob, orderCode: r.orderCode, orderName: r.orderName, rate: r.rate, inspected: r.inspected, last: r.last }))}
     history={hist.map((r) => ({ ...r.i, poCode: r.poCode, title: r.title, vendor: r.vendor, orderName: r.orderName }))} />;
 }

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { Button, Card, Drawer, Input, Select, Space, Table, Tabs } from "antd";
+import { useEffect, useMemo, useState } from "react";
+import { Button, Card, Drawer, Input, Popconfirm, Select, Space, Table, Tabs } from "antd";
 import { CheckOutlined, RollbackOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import { DL, Money, Note, PageHeader, StatusTag } from "@/components/ui";
@@ -12,11 +12,11 @@ import { ymd, ymdhm } from "@/lib/format";
 import { targetHref } from "@/lib/targets";
 import type { ApprovalRow } from "@/lib/server/queries";
 
-export default function ApprovalsClient({ todo, mine, all, tab, openId, userId, role }: { todo: ApprovalRow[]; mine: ApprovalRow[]; all: ApprovalRow[]; tab?: string; openId?: number; userId: number; role: string }) {
+export default function ApprovalsClient({ todo, mine, all, tab, openId, userId, role, type: type0 }: { todo: ApprovalRow[]; mine: ApprovalRow[]; all: ApprovalRow[]; tab?: string; openId?: number; userId: number; role: string; type?: string }) {
   const [active, setActive] = useState(tab ?? "todo");
   const [sel, setSel] = useState<ApprovalRow | null>(() => (openId ? all.find((a) => a.id === openId) ?? null : null));
   const [comment, setComment] = useState("");
-  const [type, setType] = useState<string | undefined>();
+  const [type, setType] = useState<string | undefined>(type0);
   const [q, setQ] = useState("");
   const { call, loading } = useApi();
 
@@ -24,6 +24,16 @@ export default function ApprovalsClient({ todo, mine, all, tab, openId, userId, 
   const current = sel ? all.find((a) => a.id === sel.id) ?? sel : null;
   const canAct = current && current.status === "承認待ち" && current.applicantId !== userId && (role === "admin" || current.currentRoles.split(",").includes(role));
 
+  const [cmp, setCmp] = useState<{ title: string; lines: { label: string; before: number | null; after: number | null; note?: string }[] } | null>(null);
+  useEffect(() => {
+    setCmp(null);
+    if (current) fetch(`/api/approvals/${current.id}/compare`).then((r) => (r.ok ? r.json() : null)).then(setCmp).catch(() => {});
+  }, [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const isMine = current && current.applicantId === userId && current.status === "承認待ち";
+  const cancel = async (action: "withdraw" | "recall") => {
+    if (!current) return;
+    if (await call("POST", `/api/approvals/${current.id}`, { action }, { success: action === "withdraw" ? "申請を取り下げました" : "申請を取り戻しました (修正して再申請できます)" })) setSel(null);
+  };
   const act = async (action: "approve" | "reject") => {
     if (!current) return;
     const r = await call<{ status: string; next?: string }>("POST", `/api/approvals/${current.id}`, { action, comment }, {
@@ -78,6 +88,23 @@ export default function ApprovalsClient({ todo, mine, all, tab, openId, userId, 
               <div className="mb-3 font-bold">承認ルート</div>
               <ApprovalRoute applicant={current.applicant} createdAt={current.createdAt} steps={current.steps} />
             </div>
+            {cmp && cmp.lines.length > 0 && (
+              <div>
+                <div className="mb-2 font-bold">{cmp.title}</div>
+                <Table size="small" rowKey="label" pagination={false} dataSource={cmp.lines} columns={[
+                  { title: "項目", dataIndex: "label" },
+                  ...(cmp.lines.some((l) => l.before !== null) ? [{ title: cmp.lines[0]?.note ? "定価" : "変更前", dataIndex: "before", align: "right" as const, width: 140, render: (v: number | null) => (v == null ? "—" : <Money v={v} />) }] : []),
+                  { title: cmp.lines.some((l) => l.before !== null) ? (cmp.lines[0]?.note ? "仕切" : "変更後") : "金額", dataIndex: "after", align: "right" as const, width: 140,
+                    onCell: (r: { before: number | null; after: number | null }) => ({ className: r.before !== null && r.before !== r.after ? "diff" : "" }), render: (v: number | null) => (v == null ? "削除" : <Money v={v} />) },
+                ]} />
+              </div>
+            )}
+            {isMine && (
+              <div className="flex gap-2">
+                <Popconfirm title="申請を取り下げますか? (承認前のみ)" onConfirm={() => cancel("withdraw")}><Button loading={loading}>取り下げ</Button></Popconfirm>
+                <Popconfirm title="申請を取り戻して修正しますか?" onConfirm={() => cancel("recall")}><Button loading={loading}>取り戻し</Button></Popconfirm>
+              </div>
+            )}
             {canAct ? (
               <div className="flex flex-col gap-2 rounded-lg border border-line bg-[#FAFBFD] p-4">
                 <b>承認コメント</b>

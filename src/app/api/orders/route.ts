@@ -22,12 +22,18 @@ const Body = z.object({
   contractDate: z.string().nullish(),
   site: z.string().max(300).nullish(),
   note: z.string().max(2000).nullish(),
+  regType: z.enum(["新規受注", "追加工事", "既存予算変更"]).default("新規受注"),
+  parentOrderId: z.number().int().positive().nullish(),
+  clientPoNo: z.string().trim().max(50).nullish(),
+  clientPoPath: z.string().trim().max(300).nullish(),
 });
 
 /** 受注登録 (SC14) — 受注No. は K-YYYY-NNNN で自動採番 */
 export const POST = route(async ({ req, user }) => {
   const v = await body(req, Body);
   if (v.startDate && v.endDate && v.startDate > v.endDate) throw new ApiError(400, "工期の終了日が開始日より前です");
+  if (v.regType === "追加工事" && !v.parentOrderId) throw new ApiError(400, "追加工事は元工事を選択してください");
+  if (v.regType === "既存予算変更") throw new ApiError(400, "既存工事の予算変更は、元工事の実行予算タブで新しい版を作成してください");
   return db.transaction(async (tx) => {
     const head = `K-${dayjs().format("YYYY")}-`;
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${head}))`);

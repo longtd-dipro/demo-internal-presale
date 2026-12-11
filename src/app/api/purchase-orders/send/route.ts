@@ -14,7 +14,7 @@ export const POST = route(async ({ req, user }) => {
     const targets = rows.filter((r) => ["未送信", "エラー"].includes(r.sendStatus));
     if (!targets.length) throw new ApiError(409, "送信対象 (承認済・未送信) の発注がありません");
     for (const r of targets) {
-      await tx.update(s.purchaseOrders).set({ sendStatus: "送信済" }).where(eq(s.purchaseOrders.id, r.id));
+      await tx.update(s.purchaseOrders).set({ sendStatus: "送信済", sentMethod: r.kind === "アズビル発注" ? "WebEDI" : "BtoB", sentAt: new Date().toISOString().slice(0, 10) }).where(eq(s.purchaseOrders.id, r.id));
       await writeHistory(tx, "po", r.id, "送信", user.id, { system: r.kind === "アズビル発注" ? "WebEDI" : "BtoB" });
     }
     const az = targets.filter((r) => r.kind === "アズビル発注").length;

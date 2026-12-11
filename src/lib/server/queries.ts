@@ -50,7 +50,7 @@ export async function orderSummaries(filter?: { ids?: number[]; open?: boolean }
       where m.kind = '出庫' and m.order_id in ${ids} group by m.order_id`),
     db.execute<{ order_id: number; amt: string }>(sql`select order_id, sum(amount) amt from expenses where status in ('承認済','支払済') and order_id in ${ids} group by order_id`),
     db.execute<{ order_id: number; billed: string; received: string }>(sql`
-      select order_id, coalesce(sum(amount) filter (where status <> '未発行'), 0) billed, coalesce(sum(received), 0) received from invoices where order_id in ${ids} group by order_id`),
+      select order_id, coalesce(sum(amount) filter (where status in ('発行済','一部入金','入金済')), 0) billed, coalesce(sum(received), 0) received from invoices where order_id in ${ids} group by order_id`),
   ]);
   const map = <T extends { order_id: number }>(r: { rows: T[] }) => new Map(r.rows.map((x) => [Number(x.order_id), x]));
   const B = map(bud), PB = map(pend), I = map(ins), L = map(lab), V = map(inv), X = map(exp), BL = map(bill);
@@ -88,7 +88,7 @@ export async function alarms(sums?: OrderSummary[]): Promise<Alarm[]> {
     if (o.budget && o.cost / o.budget >= 0.9) out.push({ level: "err", type: "予算超過", message: `${o.name} — 原価実績が実行予算の${((o.cost / o.budget) * 100).toFixed(1)}%に到達`, orderId: o.id, href });
     if (o.plannedProgress - o.progress >= 10) out.push({ level: "err", type: "工期遅延", message: `${o.name} — 進捗${o.progress}% (計画${o.plannedProgress}%)`, orderId: o.id, href });
     const earned = Math.round((o.contractAmount * o.progress) / 100);
-    if (earned - o.billed > o.contractAmount * 0.15) out.push({ level: "warn", type: "未請求", message: `${o.name} — 出来高 ¥${(earned - o.billed).toLocaleString()} が未請求`, orderId: o.id, href: `${href}?tab=billing` });
+    if (earned - o.billed > o.contractAmount * 0.15) out.push({ level: "warn", type: "未請求", message: `${o.name} — 出来高 ¥${(earned - o.billed).toLocaleString("ja-JP")} が未請求`, orderId: o.id, href: `${href}?tab=billing` });
     if (!o.budget) out.push({ level: "warn", type: "予算未承認", message: `${o.name} — 実行予算が未承認です`, orderId: o.id, href: `${href}?tab=budget` });
     if (o.progress >= 95) out.push({ level: "info", type: "計上催促", message: `${o.name} — 竣工間近、売上計上申請が未提出`, orderId: o.id, href });
   }
@@ -151,17 +151,22 @@ export async function options() {
   const [emps, vends, orders, buildings, deals, masters] = await Promise.all([
     db.select({ value: s.employees.id, label: s.employees.name, role: s.employees.role }).from(s.employees).where(eq(s.employees.active, true)).orderBy(s.employees.code),
     db.select({ value: s.vendors.id, label: s.vendors.name, kind: s.vendors.kind, status: s.vendors.status, btob: s.vendors.btob }).from(s.vendors).where(ne(s.vendors.status, "取引停止")).orderBy(s.vendors.code),
-    db.select({ value: s.orders.id, label: sql<string>`${s.orders.code} || ' ' || ${s.orders.name}`, completion: s.orders.completion }).from(s.orders).orderBy(desc(s.orders.code)),
+    db.select({ value: s.orders.id, label: sql<string>`${s.orders.code} || ' ' || ${s.orders.name}`, completion: s.orders.completion, name: s.orders.name, customerId: s.orders.customerId,
+      contractAmount: s.orders.contractAmount, startDate: s.orders.startDate, endDate: s.orders.endDate, contractDate: s.orders.contractDate }).from(s.orders).orderBy(desc(s.orders.code)),
     db.select({ value: s.buildings.id, label: s.buildings.name }).from(s.buildings).orderBy(s.buildings.code),
     db.select({ value: s.deals.id, label: sql<string>`${s.deals.code} || ' ' || ${s.deals.name}` }).from(s.deals).orderBy(desc(s.deals.code)),
     db.select().from(s.masterItems).where(eq(s.masterItems.active, true)).orderBy(s.masterItems.sortOrder),
   ]);
   const m = (cat: string) => masters.filter((x) => x.category === cat).map((x) => ({ value: x.name, label: x.name }));
+  const items = await db.select({ value: s.inventoryItems.id, label: sql<string>`${s.inventoryItems.code} || ' ' || ${s.inventoryItems.name} || '（在庫 ' || ${s.inventoryItems.qty} || ${s.inventoryItems.unit} || '）'` }).from(s.inventoryItems).orderBy(s.inventoryItems.code);
   return {
     employees: emps, vendors: vends, customers: vends.filter((v) => v.kind === "得意先"), suppliers: vends.filter((v) => v.kind !== "得意先" && v.status === "本登録"),
     orders, openOrders: orders.filter((o) => o.completion === "未成"), buildings, deals,
     departments: (await db.select({ value: s.departments.id, label: s.departments.name }).from(s.departments)),
-    units: m("unit"), workTypes: m("worktype"), costItems: m("costitem"), accounts: m("account"),
+    units: m("unit"), workTypes: m("worktype"), costItems: m("costitem"), accounts: m("account"), items,
+    templates: masters.filter((x) => x.category === "tmpl").map((x) => ({ value: x.id, label: x.name, extra: x.extra })),
+    banks: masters.filter((x) => x.category === "bank").map((x) => ({ value: x.code, label: x.name })),
+    spotPayees: masters.filter((x) => x.category === "spot_payee").map((x) => ({ value: x.name, label: x.name, extra: x.extra })),
   };
 }
 export type Options = Awaited<ReturnType<typeof options>>;

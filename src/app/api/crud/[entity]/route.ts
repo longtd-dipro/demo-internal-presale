@@ -20,10 +20,14 @@ export const GET = route<{ entity: string }>(async ({ params }) => {
 /** 新規登録 */
 export const POST = route<{ entity: string }>(async ({ req, user, params }) => {
   const e = entityOf(params.entity);
-  if (e.writeRoles && user.role !== "admin" && !e.writeRoles.includes(user.role)) throw new ApiError(403, `${e.label}の登録権限がありません`);
   const v = await body(req, e.schema);
+  // スポット支払先は申請者が登録できる (経費・支払依頼)
+  const spot = params.entity === "masters" && (v as { category?: string }).category === "spot_payee";
+  if (!spot && e.writeRoles && user.role !== "admin" && !e.writeRoles.includes(user.role)) throw new ApiError(403, `${e.label}の登録権限がありません`);
   return db.transaction(async (tx) => {
     const values: Record<string, unknown> = { ...v };
+    // 取引先の新規登録は必ず仮登録から (本登録は与信審査の承認で)
+    if (params.entity === "vendors" && !["admin", "ga_mgr"].includes(user.role)) values.status = "仮登録";
     if (e.codePrefix) values.code = await nextCode(tx, e.codePrefix.table, e.codePrefix.prefix);
     if (params.entity === "bulletins") values.authorId = user.id;
     if (params.entity === "designs") values.requesterId = user.id;
