@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
   return (
-    <html lang={lang} data-lang={lang} className={noto.variable}>
+    <html lang={lang} data-lang={lang} className={noto.variable} suppressHydrationWarning>
       <body>
         <AntdRegistry layer>
           <Providers lang={lang}>{children}</Providers>
